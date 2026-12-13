@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { performance } from 'node:perf_hooks';
+import { createSharedIntegrationFixture } from '@casefit/contracts';
+import { compile, prepareVenue, simulate, gallery } from '@casefit/physics';
+
+const demo = gallery('A', true);
+const base = createSharedIntegrationFixture().plan.layout;
+const positions = [
+  [1, 1],
+  [1, 5],
+  [9, 1],
+  [9, 5],
+];
+const cases = positions.map((_, i) => ({ ...base.cases[0], caseId: 'bench-' + i }));
+const layout = {
+  ...base,
+  objects: [],
+  cases,
+  environment: {
+    cellSizeM: 2,
+    mixingKgPerM2S: 0.009,
+    placements: positions.map(([xM, yM], i) => ({
+      xM,
+      yM,
+      caseId: cases[i].caseId,
+      widthM: 1.4,
+      depthM: 1,
+      heightM: 1.2,
+    })),
+    equipment: demo.model.env.equipment,
+    lights: positions.map(([xM, yM], i) => ({ ...demo.model.env.lights[0], xM, yM, id: 'light-' + i })),
+    sources: demo.model.env.sources,
+    rooms: demo.model.env.rooms,
+  },
+};
+const configure = prepareVenue(layout.zones, 2);
+const benchmark = compile(layout);
+const options = { steps: 97, mode: 'interactive_preview' };
+const four = { model: benchmark, scenario: { ...demo.scenario, initialCases: [] } };
+const baseline = process.argv[2]
+  ? (await import(pathToFileURL(resolve(process.argv[2])).href)).simulate
+  : null;
+const runs = 30;
+const warmups = 6;
+const timings = {};
+function measure(name, current, previous) {
+  const versions = previous
+    ? [
+        ['before', previous, []],
+        ['after', current, []],
+      ]
+    : [['current', current, []]];
+  // Alternate order so neither solver always runs after the other.
+  for (let i = 0; i < warmups + runs; i++) {
+    for (const [, fn, times] of versions) {
+      const start = performance.now();
+      const result = fn();
+      times.push(performance.now() - start);
+      if (result.status && result.status !== 'completed') throw Error(JSON.stringify(result.validityFlags));
+    }
+    versions.reverse();
+  }
+  for (const [version, , times] of versions) {
+    const sorted = times.slice(warmups).sort((a, b) => a - b);
+    timings[name + ' / ' + version] = {
+      first: times[0],
+      median: (sorted[14] + sorted[15]) / 2,
+      p95: sorted[28],
+    };
+  }
+}
+const run = (solver, fixture) => solver(fixture.model, fixture.scenario, options);
+console.log(process.version, 'ms,', warmups, 'warmups followed by', runs, 'measured runs per version');
+measure('compile', () => compile(layout));
+measure('place', () => configure(layout));
+for (const [name, fixture] of [
+  ['24h four cases', four],
+  ['24h gallery A open', demo],
+]) {
+  measure(name, () => run(simulate, fixture), baseline && (() => run(baseline, fixture)));
+}
+console.table(timings);
+
+if (baseline) {
+  const limits = {
+    tempK: 1e-6,
+    humidityRatio: 1e-9,
+    rhFraction: 1e-7,
+    illuminanceLux: 1e-8,
+    luxHours: 1e-6,
+    electricalJ: 0.1,
+    openingKgS: 1e-7,
+  };
+  const maxima = Object.fromEntries(Object.keys(limits).map((k) => [k, 0]));
+  function difference(k, a, b) {
+    if (a === null || b === null) return assert.equal(a, b);
+    maxima[k] = Math.max(maxima[k], Math.abs(a - b));
+  }
+  const checks = {};
+  for (const [name, fixture] of Object.entries({
+    four,
+    A: demo,
+    B: gallery('B', true),
+    A_closed: gallery('A', false),
+    B_closed: gallery('B', false),
+    outage: gallery('A', true, true),
+  })) {
+    const before = run(baseline, fixture),
+      after = run(simulate, fixture);
+    assert.equal(after.status, 'completed');
+    assert.equal(after.status, before.status);
+    assert.deepEqual(after.timestampsS, before.timestampsS);
+    assert.deepEqual(after.validityFlags, before.validityFlags);
+    for (const group of ['cells', 'cases']) {
+      assert.deepEqual(Object.keys(after[group]), Object.keys(before[group]));
+      for (const id in before[group]) {
+        const a = before[group][id],
+          b = after[group][id];
+        for (const key of ['tempK', 'humidityRatio', 'rhFraction', 'illuminanceLux']) {
+          if (a[key] === null || b[key] === null) assert.equal(a[key], b[key]);
+          else {
+            assert.equal(a[key].length, b[key].length);
+            for (let i = 0; i < a[key].length; i++) difference(key, a[key][i], b[key][i]);
+          }
+        }
+        difference('luxHours', a.luxHours, b.luxHours);
+      }
+    }
+    difference('electricalJ', before.electricalJ, after.electricalJ);
+    const d = after.diagnostics;
+    for (const key of ['initialOpeningFlows', 'finalOpeningFlows']) {
+      assert.equal(d[key].length, before.diagnostics[key].length);
+      d[key].forEach((port, i) => {
+        const old = before.diagnostics[key][i];
+        assert.equal(old.id, port.id);
+        for (const direction of ['inKgS', 'outKgS'])
+          difference('openingKgS', old[direction], port[direction]);
+      });
+    }
+    assert.ok(d.maxDryAirResidualKgS <= 1e-7);
+    checks[name] = {
+      accepted: d.accepted,
+      rejected: d.rejected,
+      solves: d.distributionSolves,
+      reuses: d.distributionReuses,
+      maxResidualKgS: d.maxDryAirResidualKgS,
+    };
+  }
+  console.table(checks);
+  console.log('Maximum absolute changes', maxima);
+  for (const k in limits) assert.ok(maxima[k] <= limits[k], k + ' changed beyond comparison tolerance');
+}

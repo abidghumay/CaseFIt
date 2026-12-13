@@ -1,0 +1,186 @@
+.cf-twin {
+  font-family: system-ui, sans-serif;
+  color: #17333b;
+  margin-top: 24px;
+  font-size: 14px;
+}
+.cf-twin h2,
+.cf-twin h3 {
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+.cf-twin h2 {
+  font-size: 24px;
+}
+.cf-twin h3 {
+  font-size: 18px;
+}
+.cf-twin small {
+  color: #50666c;
+  font-size: 12px;
+}
+.cf-row,
+.cf-key,
+.cf-key > div,
+.cf-tabs,
+.cf-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cf-row {
+  flex-wrap: wrap;
+}
+.cf-status {
+  background: #e1f2ec;
+  color: #116353;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.cf-controls {
+  flex-wrap: wrap;
+  margin: 18px 0;
+  gap: 16px;
+}
+.cf-controls label {
+  flex: 1;
+  min-width: 155px;
+  color: #465c67;
+  font-weight: 600;
+  font-size: 13px;
+}
+.cf-controls select,
+.cf-tabs button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #bbccce;
+  border-radius: 6px;
+  background: white;
+  color: #19383d;
+  padding: 8px;
+}
+.cf-controls select {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  font-weight: 500;
+}
+.cf-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.cf-panel {
+  border: 1px solid #d4e2e3;
+  border-radius: 12px;
+  padding: 18px;
+  min-width: 0;
+}
+.cf-tabs {
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+}
+.cf-tabs button[aria-pressed='true'] {
+  background: #16494e;
+  border-color: #16494e;
+  color: white;
+}
+.cf-tabs button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cf-map {
+  width: 100%;
+  display: block;
+  margin: 20px 0 12px;
+}
+.cf-key {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.cf-key > div {
+  gap: 0;
+  flex: 1;
+}
+.cf-key i {
+  height: 8px;
+  flex: 1;
+}
+.cf-clock,
+.cf-trace {
+  margin-top: 18px;
+  border-top: 1px solid #dbe6e7;
+  padding-top: 14px;
+}
+.cf-clock input {
+  width: 100%;
+  margin: 12px 0 4px;
+  accent-color: #11756b;
+}
+.cf-trace {
+  padding-bottom: 12px;
+}
+.cf-trace svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.cf-twin b {
+  font-variant-numeric: tabular-nums;
+  color: #116353;
+}
+.cf-twin p,
+.cf-twin details {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #4a6068;
+}
+.cf-twin [role='alert'] {
+  color: #993e13;
+}
+.cf-twin summary {
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .cf-columns {
+    grid-template-columns: 1fr;
+  }
+  .cf-panel {
+    padding: 12px;
+  }
+  .cf-trace svg {
+    max-height: 120px;
+  }
+}
+.cf-experiment {
+  margin-top: 22px;
+}
+.cf-experiment svg {
+  width: 100%;
+  max-height: 275px;
+  margin-bottom: 14px;
+}
+.cf-experiment input {
+  display: block;
+  width: 96%;
+  margin-top: 10px;
+  accent-color: #11756b;
+}
+.cf-experiment p {
+  margin-bottom: 0;
+}
+@media (max-width: 550px) {
+  .cf-map text {
+    font-size: 21px;
+  }
+  .cf-map text[font-weight] {
+    font-size: 24px;
+  }
+  .cf-experiment text {
+    font-size: 17px;
+  }
+}

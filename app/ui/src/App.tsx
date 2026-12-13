@@ -1,10 +1,11 @@
+import { Twin } from './Twin.js';
 import { useState } from 'react';
 import { createSharedIntegrationFixture } from '@casefit/contracts';
 
 type TabKey = 'designer' | 'physics' | 'constraints' | 'review';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('constraints');
+  const [activeTab, setActiveTab] = useState<TabKey>(window.location.hash === '#physics' ? 'physics' : 'constraints');
   const fixture = createSharedIntegrationFixture();
 
   return (
@@ -17,7 +18,7 @@ export function App() {
         </p>
       </header>
 
-      <nav style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+      <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
         {(
           [
             ['designer', '2D/3D Designer (M3)'],
@@ -52,12 +53,7 @@ export function App() {
         </section>
       )}
 
-      {activeTab === 'physics' && (
-        <section>
-          <h2>Environmental Digital Twin</h2>
-          <p>Owner: Member 1. Zone-level heatmaps, time-series charts, and uncertainty flags will mount here.</p>
-        </section>
-      )}
+      {activeTab === 'physics' && <Twin />}
 
       {activeTab === 'constraints' && (
         <section>

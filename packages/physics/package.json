@@ -15,6 +15,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@casefit/contracts": "*"
+    "@casefit/contracts": "*",
+    "polygon-clipping": "0.15.7",
+    "suncalc": "2.1.4",
+    "zod": "3.25.76"
   }
 }

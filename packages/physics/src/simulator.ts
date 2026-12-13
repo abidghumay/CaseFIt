@@ -1,141 +1,287 @@
-import {
-  computeCanonicalHash,
-  type NumericRange,
-  type RunScenario,
-} from '@casefit/contracts';
+import { computeCanonicalHash } from '@casefit/contracts';
+import { z } from 'zod';
+import { createAirflow, Unsupported } from './airflow.js';
+import { balances } from './balances.js';
 import type { PhysicsModel } from './compiler.js';
+import { ScenarioSchema, invalid, parse, type PhysicalScenario } from './inputs.js';
+import { createLighting } from './lighting.js';
+import { rollingSwing, series } from './metrics.js';
 import { relativeHumidityFromTW } from './psychrometrics.js';
+export type { CaseTimeSeries } from './metrics.js';
 
-export interface SimulationOptions {
-  mode: 'interactive_preview' | 'full_assessment' | 'stress_test';
-  steps?: number;
-}
+const Options = z.object({
+  mode: z.enum(['interactive_preview', 'full_assessment', 'stress_test']),
+  steps: z.number().int().min(2).max(1000000).default(24),
+  maxStepSeconds: z.number().finite().positive().max(3600).default(60),
+  toleranceK: z.number().finite().positive().default(0.0005),
+  toleranceW: z.number().finite().positive().default(2e-7),
+});
+export type SimulationOptions = z.input<typeof Options>;
 
-export interface CaseTimeSeries {
-  caseId: string;
-  tempK: Float64Array;
-  humidityRatio: Float64Array;
-  rhFraction: Float64Array;
-  rhRange: NumericRange;
-  tempRangeK: NumericRange;
-  supersaturationDetected: boolean;
-}
-
-export interface SimulationResult {
-  inputHash: string;
-  modelVersion: string;
-  scenarioId: string;
-  provenance: RunScenario['provenance'];
-  mode: SimulationOptions['mode'];
-  units: {
-    temperature: 'K';
-    humidityRatio: 'kg/kg';
-    relativeHumidity: 'fraction';
-    time: 's';
-  };
-  timestampsS: Float64Array;
-  cases: Record<string, CaseTimeSeries>;
-  validityFlags: {
-    indeterminate: boolean;
-    reasons: string[];
-  };
-}
-
-/**
- * Simulate coupled zone/case thermal & moisture response.
- * Skeleton uses exact exponential update for isolated linear case moisture response:
- *   dw/dt = (ACH / [3600 * (1 + B)]) * (w_room - w_case)
- * Member 1 will expand this with full multizone RK2, HVAC enthalpy capacity, solar & lux-hours.
- */
-export function simulate(
-  model: PhysicsModel,
-  scenario: RunScenario,
-  options: SimulationOptions,
-): SimulationResult {
-  const steps = Math.max(2, options.steps ?? 24);
-  const dt = scenario.timestepSeconds;
-  const timestampsS = new Float64Array(steps);
-  for (let i = 0; i < steps; i++) {
-    timestampsS[i] = i * dt;
-  }
-
-  const zoneMap = new Map(model.zones.map((z) => [z.zoneId, z]));
-  const cases: Record<string, CaseTimeSeries> = {};
-  const validityReasons = [...scenario.unsupportedConditions];
-  let indeterminate = scenario.unsupportedConditions.length > 0;
-
-  for (const c of model.cases) {
-    const zone = zoneMap.get(c.zoneId);
-    if (!zone) {
-      indeterminate = true;
-      validityReasons.push(`Missing zone ${c.zoneId} for case ${c.caseId}`);
-      continue;
+export function simulate(model: PhysicsModel, scenario: PhysicalScenario, options: SimulationOptions) {
+  const m = model,
+    s = parse(ScenarioSchema, scenario),
+    o = parse(Options, options);
+  const { steps, mode } = o,
+    dt = s.timestepSeconds,
+    end = (steps - 1) * dt;
+  const n = m.cells.length,
+    N = n + m.cases.length;
+  if (steps * N > 3000000 || end / o.maxStepSeconds > 2000000)
+    invalid('Run too large. Split horizon or reduce output frequency.');
+  const start = Date.parse(s.startUtc ?? s.weather[0]?.timestamp ?? '2000-01-01T00:00:00Z');
+  const weatherTimes = s.weather.map((w) => (Date.parse(w.timestamp) - start) / 1000);
+  if (weatherTimes.some((time, i) => i > 0 && time <= weatherTimes[i - 1]!))
+    invalid('Weather must be strictly ordered');
+  const events = new Set<number>([...weatherTimes, end]);
+  for (const item of [...m.sources, ...m.equipment, ...m.lights, ...m.openings, ...m.vents]) {
+    for (const range of item.schedule ?? []) {
+      events.add(range.startS);
+      events.add(range.endS);
     }
-
-    const tempK = new Float64Array(steps);
-    const humidityRatio = new Float64Array(steps);
-    const rhFraction = new Float64Array(steps);
-
-    let w = zone.baselineHumidityRatio;
-    const t = zone.baselineTempK;
-    const tauMoistureInv = c.leakagePerSecond / (1 + c.sorbentBufferFactor);
-
-    let minRh = Number.POSITIVE_INFINITY;
-    let maxRh = Number.NEGATIVE_INFINITY;
-    let minT = Number.POSITIVE_INFINITY;
-    let maxT = Number.NEGATIVE_INFINITY;
-    let supersaturationDetected = false;
-
-    for (let i = 0; i < steps; i++) {
-      if (i > 0 && tauMoistureInv > 0) {
-        const decay = Math.exp(-tauMoistureInv * dt);
-        w = zone.baselineHumidityRatio + (w - zone.baselineHumidityRatio) * decay;
-      }
-      const rh = relativeHumidityFromTW(t, w);
-      if (rh > 1.0) {
-        supersaturationDetected = true;
-        indeterminate = true;
-        validityReasons.push(`Supersaturation risk in case ${c.caseId} at step ${i}`);
-      }
-
-      tempK[i] = t;
-      humidityRatio[i] = w;
-      rhFraction[i] = rh;
-
-      if (rh < minRh) minRh = rh;
-      if (rh > maxRh) maxRh = rh;
-      if (t < minT) minT = t;
-      if (t > maxT) maxT = t;
-    }
-
-    cases[c.caseId] = {
-      caseId: c.caseId,
-      tempK,
-      humidityRatio,
-      rhFraction,
-      rhRange: { min: minRh, max: maxRh },
-      tempRangeK: { min: minT, max: maxT },
-      supersaturationDetected,
-    };
   }
-
+  const changes = [...events].filter((x) => x > 0).sort((a, b) => a - b);
+  const receivers = m.objects.map((obj) => {
+    const transmission = m.env.objectLight?.find((x) => x.objectId === obj.objectId)?.transmission;
+    const cell = m.cases.findIndex((c) => c.caseId === obj.assignedCaseId);
+    const from = (Date.parse(obj.displayInterval.start) - start) / 1000;
+    const to = (Date.parse(obj.displayInterval.end) - start) / 1000;
+    const covered = !!(s.startUtc || s.weather.length) && from >= 0 && to <= end;
+    return { objectId: obj.objectId, cell, from, to, covered, transmission, exposure: 0 };
+  });
+  const initial = new Map(s.initialCases.map((c) => [c.caseId, c]));
+  if (
+    initial.size !== s.initialCases.length ||
+    s.initialCases.some((i) => !m.cases.some((c) => c.caseId === i.caseId))
+  )
+    invalid('Invalid case initialization');
+  const reasons = new Set(s.unsupportedConditions);
+  const assumptions = new Set(m.env.assumptions);
+  assumptions.add('Fixed reference air density. Room cells are well mixed.');
+  if (s.weather.length && (weatherTimes[0]! > 0 || weatherTimes.at(-1)! < end))
+    reasons.add('Incomplete weather coverage');
+  if (s.modelVersion !== m.modelVersion) reasons.add('Scenario model version mismatch');
+  if (m.cases.some((c) => !c.pose))
+    assumptions.add('Unplaced case uses room area weights. Local light unavailable.');
+  if (m.openings.some((a) => !a.toZoneId && a.solarGainFraction === undefined))
+    assumptions.add('Unspecified solar gain omitted.');
+  if (m.lights.length || m.env.site)
+    assumptions.add('Horizontal case-top light estimate. No interreflection or interior shadowing.');
+  if (m.vents.length) assumptions.add('Prescribed vent flows exclude external plant power.');
+  if (m.equipment.some((u) => u.cop === undefined))
+    assumptions.add('Unknown equipment efficiency. Total electrical energy unavailable.');
+  if (s.weather.length) assumptions.add('Weather held until next timestamp.');
+  const rooms = new Map(m.zones.map((z) => [z.zoneId, z]));
+  // State vector: temperatures, humidity ratios, accumulated electrical joules.
+  let y = new Float64Array(2 * N + 1);
+  [...m.cells, ...m.cases].forEach((c, i) => {
+    const room = rooms.get(c.zoneId)!;
+    const init = 'caseId' in c ? initial.get(c.caseId) : undefined;
+    if (i >= n && !init) assumptions.add('Unspecified cases start at room conditions.');
+    y[i] = init?.tempK ?? room.baselineTempK;
+    y[i + N] = init?.humidityRatio ?? room.baselineHumidityRatio;
+  });
+  const all = [
+    ...m.cells.map((c) => series(c.id, steps, false)),
+    ...m.cases.map((c) =>
+      series(
+        c.caseId,
+        steps,
+        !!c.pose &&
+          (m.lights.length > 0 || !!m.env.site) &&
+          !m.openings.some(
+            (a) =>
+              !a.toZoneId &&
+              a.zoneId === c.zoneId &&
+              (!m.env.site ||
+                !s.weather.length ||
+                a.visibleTransmittance === undefined ||
+                a.diffuseFactor === undefined),
+          ),
+      ),
+    ),
+  ];
+  const { prepare, rates } = balances(m, s.pressurePa);
+  const timestampsS = Float64Array.from({ length: steps }, (_, i) => i * dt);
+  let t = 0,
+    accepted = 0,
+    rejected = 0,
+    wIndex = -1,
+    eventIndex = 0,
+    h = o.maxStepSeconds,
+    maxResidual = 0;
+  const heat = new Float64Array(n),
+    firstRate = new Float64Array(y.length),
+    tmp = new Float64Array(y.length),
+    k = new Float64Array(y.length);
+  const full = new Float64Array(y.length),
+    half = new Float64Array(y.length);
+  let next = new Float64Array(y.length);
+  const { airflow, stats } = createAirflow(m);
+  let flow: ReturnType<typeof airflow> = { flows: [], exchanges: [], maxResidual: 0, pressurePa: [] };
+  const lighting = createLighting(m);
+  let light: ReturnType<typeof lighting> = { lux: [], power: 0 };
+  const record = (index?: number) => {
+    for (let i = 0; i < N; i++) {
+      const T = y[i]!,
+        w = y[N + i]!,
+        a = all[i]!;
+      if (!Number.isFinite(T + w) || T < 173 || T > 373 || w < 0 || w > 1)
+        throw new RangeError('Unphysical state at ' + a.caseId);
+      const rh = relativeHumidityFromTW(T, w, s.pressurePa);
+      if (rh > 1 + 1e-9) {
+        a.supersaturationDetected = true;
+        reasons.add('Supersaturation at ' + a.caseId + ' (condensation unsupported)');
+      }
+      a.tempRangeK.min = Math.min(a.tempRangeK.min, T);
+      a.tempRangeK.max = Math.max(a.tempRangeK.max, T);
+      a.rhRange.min = Math.min(a.rhRange.min, rh);
+      a.rhRange.max = Math.max(a.rhRange.max, rh);
+      if (index !== undefined) {
+        a.tempK[index] = T;
+        a.humidityRatio[index] = w;
+        a.rhFraction[index] = rh;
+        if (a.illuminanceLux) a.illuminanceLux[index] = light.lux[i - n] ?? 0;
+      }
+    }
+  };
+  function forcing() {
+    while (wIndex + 1 < weatherTimes.length && weatherTimes[wIndex + 1]! <= t) wIndex++;
+    const weather = s.weather[wIndex];
+    if (!weather && s.weather.length) throw new Unsupported('Weather missing at run start');
+    heat.fill(0);
+    light = lighting(t, start + t * 1000, weather, heat);
+    if (!Number.isFinite(light.power) || light.lux.some((v) => v !== null && !Number.isFinite(v)))
+      throw new RangeError('Invalid lighting state');
+    if (m.vents.length || m.openings.length) {
+      flow = airflow(t, y, weather);
+      maxResidual = Math.max(maxResidual, flow.maxResidual);
+    }
+    // Both trials start at y. Even a rejected step can reuse this slope.
+    if (t < end) {
+      prepare(t, weather);
+      rates(y, firstRate, flow.flows, heat, light.power);
+    }
+  }
+  function midpoint(input: Float64Array, out: Float64Array, step: number, slope: Float64Array) {
+    for (let i = 0; i < y.length; i++) tmp[i] = input[i]! + step * 0.5 * slope[i]!;
+    rates(tmp, k, flow.flows, heat, light.power);
+    for (let i = 0; i < y.length; i++) out[i] = input[i]! + step * k[i]!;
+  }
+  let initialOpeningFlows: typeof flow.exchanges = [];
+  let samples = 0,
+    status: 'completed' | 'unsupported' | 'numerical_failure' = 'completed';
+  try {
+    forcing();
+    initialOpeningFlows = flow.exchanges.map((e) => ({ ...e }));
+    record(0);
+    samples = 1;
+    for (let j = 1; j < steps; j++) {
+      const target = timestampsS[j]!;
+      while (t < target) {
+        while (changes[eventIndex]! <= t) eventIndex++;
+        const stop = Math.min(target, changes[eventIndex]!);
+        const step = Math.min(h, stop - t);
+        if (!Number.isFinite(step) || t + step === t || accepted + rejected > 2500000)
+          throw new RangeError('Integration limit');
+        midpoint(y, full, step, firstRate);
+        midpoint(y, half, step / 2, firstRate);
+        rates(half, k, flow.flows, heat, light.power);
+        midpoint(half, next, step / 2, k);
+        let err = 0;
+        for (let i = 0; i < 2 * N; i++)
+          err = Math.max(err, Math.abs(full[i]! - next[i]!) / (3 * (i < N ? o.toleranceK : o.toleranceW)));
+        h = Math.min(o.maxStepSeconds, step * Math.min(2, Math.max(0.2, 0.9 / Math.cbrt(err))));
+        if (!Number.isFinite(err) || (h < 1e-7 && err > 1)) throw new RangeError('Step control failed');
+        if (err > 1) {
+          rejected++;
+          continue;
+        }
+        for (let i = 0; i < m.cases.length; i++) {
+          const a = all[n + i]!;
+          if (a.luxHours !== null) a.luxHours += ((light.lux[i] ?? 0) * step) / 3600;
+        }
+        for (const receiver of receivers) {
+          const incident = light.lux[receiver.cell];
+          if (receiver.transmission === undefined || incident == null) continue;
+          const duration = Math.max(0, Math.min(t + step, receiver.to) - Math.max(t, receiver.from));
+          receiver.exposure += (incident * receiver.transmission * duration) / 3600;
+        }
+        if (!Number.isFinite(next[2 * N])) throw new RangeError('Invalid power integration');
+        const previous = y;
+        y = next;
+        next = previous;
+        t = step === stop - t ? stop : t + step;
+        accepted++;
+        if (t !== target) record();
+        forcing();
+      }
+      record(j);
+      samples++;
+    }
+  } catch (error) {
+    if (!(error instanceof Unsupported || error instanceof RangeError)) throw error;
+    status = error instanceof Unsupported ? 'unsupported' : 'numerical_failure';
+    reasons.add(error.message);
+  }
+  if (status === 'completed' && reasons.size) status = 'unsupported';
+  for (const a of all) {
+    if (samples !== steps) {
+      a.tempK = a.tempK.slice(0, samples);
+      a.humidityRatio = a.humidityRatio.slice(0, samples);
+      a.rhFraction = a.rhFraction.slice(0, samples);
+      a.illuminanceLux = a.illuminanceLux?.slice(0, samples) ?? null;
+      a.luxHours = null;
+    }
+    a.rollingDayRhSwing = rollingSwing(a.rhFraction, dt);
+  }
+  const joules =
+    samples === steps && m.equipment.every((u) => u.cop !== undefined) && !m.vents.length ? y[2 * N]! : null;
   return {
-    inputHash: computeCanonicalHash({ modelHash: model.inputHash, scenario, options }),
-    modelVersion: model.modelVersion,
-    scenarioId: scenario.scenarioId,
-    provenance: scenario.provenance,
-    mode: options.mode,
-    units: {
-      temperature: 'K',
-      humidityRatio: 'kg/kg',
-      relativeHumidity: 'fraction',
-      time: 's',
+    inputHash: computeCanonicalHash({ modelHash: m.inputHash, scenario: s, options: o }),
+    modelVersion: m.modelVersion,
+    scenarioId: s.scenarioId,
+    provenance: s.provenance,
+    mode,
+    units: { temperature: 'K', humidityRatio: 'kg/kg', relativeHumidity: 'fraction', time: 's' } as const,
+    timestampsS: samples === steps ? timestampsS : timestampsS.slice(0, samples),
+    cases: Object.fromEntries(samples ? m.cases.map((c, i) => [c.caseId, all[n + i]!]) : []),
+    cells: Object.fromEntries(samples ? m.cells.map((c, i) => [c.id, all[i]!]) : []),
+    objects: Object.fromEntries(
+      receivers.map((obj) => {
+        const reason = !obj.covered
+          ? 'Display interval not fully covered'
+          : samples !== steps
+            ? 'Incomplete run'
+            : obj.cell < 0
+              ? 'Unassigned object'
+              : obj.transmission === undefined
+                ? 'Unknown light transmission'
+                : all[n + obj.cell]!.luxHours === null
+                  ? 'Case-top light unavailable'
+                  : null;
+        return [obj.objectId, { luxHours: reason ? null : obj.exposure, reason }];
+      }),
+    ),
+    electricalJ: joules,
+    status,
+    assumptions: [...assumptions],
+    coverage: {
+      startUtc: s.startUtc ?? s.weather[0]?.timestamp ?? null,
+      requestedS: end,
+      completedS: t,
+      samples,
     },
-    timestampsS,
-    cases,
-    validityFlags: {
-      indeterminate,
-      reasons: validityReasons,
+    diagnostics: {
+      ...stats,
+      accepted,
+      rejected,
+      maxDryAirResidualKgS: maxResidual,
+      initialOpeningFlows,
+      finalOpeningFlows: flow.exchanges,
+      finalRoomGaugePa: flow.pressurePa,
     },
+    validityFlags: { indeterminate: reasons.size > 0, reasons: [...reasons] },
   };
 }
+export type SimulationResult = ReturnType<typeof simulate>;
