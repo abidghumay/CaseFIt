@@ -1,0 +1,86 @@
+import {
+  CaseFitError,
+  type CaseEvidence,
+  type ClauseVersion,
+  type PlanRevision,
+  type ReviewDecision,
+  type ReviewPublication,
+  type ValidationReport,
+} from '@casefit/contracts';
+import { computeCheckFingerprint, optimize, validate } from '@casefit/optimizer';
+
+export interface StoredProjectState {
+  plan: PlanRevision;
+  clauses: ClauseVersion[];
+  evidence: CaseEvidence[];
+  lastValidation?: ValidationReport;
+  reviews: ReviewPublication[];
+}
+
+/**
+ * Pure Forge service layer (decoupled from @forge/resolver so it can be unit tested locally
+ * and wired into Forge Resolver + Custom Entity Store by Member 3).
+ *
+ * Non-negotiable rules enforced here:
+ * 1. Never create a duplicate Jira installation task; publish only to plan.linkedIssueId.
+ * 2. Every relevant input change marks existing sent/pending reviews as 'stale'.
+ * 3. Never move objects or sign off automatically.
+ */
+export function applyPlanUpdate(
+  state: StoredProjectState,
+  expectedRevision: number,
+  nextPlan: PlanRevision,
+  nextClauses: ClauseVersion[],
+  nextEvidence: CaseEvidence[],
+): StoredProjectState {
+  if (state.plan.revision !== expectedRevision) {
+    throw new CaseFitError(
+      'STALE_REVISION',
+      `Concurrent edit rejected: expected revision ${expectedRevision}, found ${state.plan.revision}`,
+    );
+  }
+
+  const nextValidation = validate(null, nextClauses, nextPlan.layout, nextEvidence, nextPlan.revision);
+  const nextFingerprint = computeCheckFingerprint(nextPlan, nextValidation);
+
+  const updatedReviews: ReviewPublication[] = state.reviews.map((rev) =>
+    rev.checkFingerprint !== nextFingerprint && (rev.state === 'sent' || rev.state === 'pending')
+      ? { ...rev, state: 'stale' }
+      : rev,
+  );
+
+  return {
+    plan: nextPlan,
+    clauses: nextClauses,
+    evidence: nextEvidence,
+    lastValidation: nextValidation,
+    reviews: updatedReviews,
+  };
+}
+
+export function createReviewPublication(
+  state: StoredProjectState,
+  reviewer: string,
+  decision: ReviewDecision,
+  timestampIso: string,
+): ReviewPublication {
+  const validation =
+    state.lastValidation ??
+    validate(null, state.clauses, state.plan.layout, state.evidence, state.plan.revision);
+  const checkFingerprint = computeCheckFingerprint(state.plan, validation);
+
+  return {
+    reviewId: `rev-${state.plan.planId}-r${state.plan.revision}-${checkFingerprint}`,
+    reviewer,
+    timestamp: timestampIso,
+    checkFingerprint,
+    decision,
+    issueId: state.plan.linkedIssueId,
+    state: 'pending',
+    idempotencyMarker: `${state.plan.linkedIssueId}:${checkFingerprint}:${decision}`,
+  };
+}
+
+export function runCandidateSearch(state: StoredProjectState) {
+  return optimize(state.plan.layout, state.clauses, state.evidence, []);
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "references": [
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/physics" },
+    { "path": "../../packages/optimizer" },
+    { "path": "../../packages/intelligence" }
+  ],
+  "include": ["src/**/*.ts"]
+}
