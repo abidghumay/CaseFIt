@@ -10,6 +10,7 @@ import { area, contacts, locate, makeGrid } from './geometry.js';
 import { EnvironmentSchema, invalid, parse, type PhysicalLayout } from './inputs.js';
 
 export const ENGINE_VERSION = PHYSICS_ENGINE_VERSION + '-multizone.1';
+export const ENHANCED_VERSION = PHYSICS_ENGINE_VERSION + '-multizone.2';
 
 // Scope this factory to one search job. No global cache or shared mutable state.
 export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
@@ -38,6 +39,7 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
         invalid('Unknown or unassigned light receiver ' + item.objectId);
     unique(env.rooms.map((x) => x.zoneId));
     unique(env.placements.map((x) => x.caseId));
+    unique((env.linings ?? []).map((x) => x.caseId));
     unique([...env.lights, ...env.sources, ...env.equipment, ...env.openings, ...env.vents].map((x) => x.id));
     for (const r of env.rooms) zone(r.zoneId);
     for (const p of env.placements)
@@ -73,6 +75,13 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
         leakagePerSecond: achToPerSecond(c.leakageAch),
         sorbentBufferFactor: c.sorbentBufferFactor ?? 0,
       };
+    });
+    const linings = (env.linings ?? []).map((l, j) => {
+      const index = cases.findIndex((c) => c.caseId === l.caseId);
+      if (index < 0) invalid('Unknown lining case ' + l.caseId);
+      if (l.buffer && cases[index]!.sorbentBufferFactor)
+        invalid('Choose dynamic or instantaneous moisture buffering, never both');
+      return { ...l, index, air: cells.length + index, state: 2 * (cells.length + cases.length + j) };
     });
     const attach = <T extends { zoneId: string; xM: number; yM: number }>(v: T) => ({
       ...v,
@@ -113,9 +122,14 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
         invalid('Opening above ceiling');
       return { ...attach(o), other: o.toZoneId ? locate(cells, { ...o, zoneId: o.toZoneId }) : -1 };
     });
+    const modelVersion =
+      linings.length || env.equipment.some((u) => u.rhControl === 'local')
+        ? ENHANCED_VERSION
+        : ENGINE_VERSION;
     return {
-      modelVersion: ENGINE_VERSION,
-      inputHash: computeCanonicalHash({ layout: data, env, version: ENGINE_VERSION }),
+      modelVersion,
+      inputHash: computeCanonicalHash({ layout: data, env, version: modelVersion }),
+      linings,
       geometryHash: key,
       zones: rooms,
       cells,

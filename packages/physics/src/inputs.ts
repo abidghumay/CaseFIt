@@ -76,6 +76,7 @@ const hvac = location.extend({
   id,
   setpointK: temperature,
   rhSetpoint: fraction.optional(),
+  rhControl: z.enum(['local', 'setpoint']).optional(),
   coolingW: nonnegative,
   heatingW: nonnegative,
   moistureKgS: nonnegative.default(0),
@@ -99,12 +100,24 @@ const light = location
   })
   .refine((l) => Math.hypot(l.aimX, l.aimY, l.aimZ) > 0, 'Light needs a direction');
 
+// Additional material inside the case, separate from the original lumped capacity.
+const lining = z
+  .object({
+    caseId: id,
+    capacityJK: positive,
+    conductanceWK: positive,
+    initialTempK: temperature.optional(),
+    buffer: z.object({ kgPerRh: positive, responseS: positive, initialRh: fraction }).strict().optional(),
+  })
+  .strict();
+
 export const EnvironmentSchema = z
   .object({
     cellSizeM: positive.optional(),
     mixingKgPerM2S: nonnegative.default(0),
     rooms: z.array(room).default([]),
     placements: z.array(pose).default([]),
+    linings: z.array(lining).optional(),
     openings: z.array(opening).default([]),
     vents: z.array(vent).default([]),
     equipment: z.array(hvac).default([]),

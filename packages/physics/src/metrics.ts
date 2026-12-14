@@ -1,6 +1,13 @@
 import type { NumericRange } from '@casefit/contracts';
 
 export interface CaseTimeSeries {
+  surface: {
+    tempK: Float64Array;
+    storedKg: Float64Array | null;
+    dewPointK: (number | null)[];
+    minMarginK: number | null;
+    firstRiskS: number | null;
+  } | null;
   caseId: string;
   tempK: Float64Array;
   humidityRatio: Float64Array;
@@ -16,6 +23,7 @@ export interface CaseTimeSeries {
 export function series(id: string, steps: number, hasLight: boolean): CaseTimeSeries {
   return {
     caseId: id,
+    surface: null,
     tempK: new Float64Array(steps),
     humidityRatio: new Float64Array(steps),
     rhFraction: new Float64Array(steps),

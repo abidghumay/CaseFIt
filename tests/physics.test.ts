@@ -81,6 +81,37 @@ const vents = [
 ];
 
 describe('independent environmental checks', () => {
+  it('reuses diffuse light between events and updates at weather and source boundaries', () => {
+    const l = layout();
+    l.environment!.placements = [pose];
+    l.environment!.openings = [
+      { ...windowPort, visibleTransmittance: 0.5, diffuseFactor: 0.1, solarGainFraction: 0 },
+    ];
+    l.environment!.site = { latitude: 0, longitude: 0, northDeg: 90, beamLmW: 100, diffuseLmW: 100 };
+    l.environment!.sources = [
+      {
+        ...pos,
+        id: 'people',
+        sensibleW: 150,
+        moistureKgS: 0,
+        schedule: [{ startS: 240, endS: 480, fraction: 1 }],
+      },
+    ];
+    const sky = [0, 1800, 3600].map((t, i) => ({
+      ...weather[0]!,
+      timestamp: new Date(t * 1000).toISOString(),
+      dhiWm2: 10 * (i + 1),
+    }));
+    const r = run(l, { weather: sky, timestepSeconds: 900 }, 5);
+    expect(r.status).toBe('completed');
+    const a = r.cases['case-a']!;
+    expect(Array.from(a.illuminanceLux!)).toEqual([50, 50, 100, 100, 150]);
+    expect(a.luxHours).toBeCloseTo(75, 8);
+    expect(r.diagnostics.lightingUpdates).toBe(5);
+    sky[1]!.dniWm2 = 10;
+    const beam = run(l, { weather: sky, timestepSeconds: 900 }, 5);
+    expect(beam.diagnostics.lightingUpdates).toBeGreaterThan(5);
+  });
   it('reproduces a controlled case crossing missed by a one-day preview', () => {
     const l = layout(),
       s = run(l),

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { createSharedIntegrationFixture } from '@casefit/contracts';
-import { compile, prepareVenue, simulate, gallery } from '@casefit/physics';
+import { compile, prepareVenue, simulate, gallery, galleryTrials } from '@casefit/physics';
 
 const demo = gallery('A', true);
 const base = createSharedIntegrationFixture().plan.layout;
@@ -81,6 +81,12 @@ for (const [name, fixture] of [
 ]) {
   measure(name, () => run(simulate, fixture), baseline && (() => run(baseline, fixture)));
 }
+// Measure the additional work separately. The old engine cannot represent a lining.
+const study = galleryTrials(true).find(
+  (t) => t.position === 'A' && t.stress === 'normal' && t.variant === 'reference',
+);
+const enhanced = { model: compile(study.layout), scenario: study.scenario };
+measure('24h A with lining + local RH', () => run(simulate, enhanced));
 console.table(timings);
 
 if (baseline) {
@@ -143,6 +149,7 @@ if (baseline) {
     checks[name] = {
       accepted: d.accepted,
       rejected: d.rejected,
+      lightingUpdates: d.lightingUpdates,
       solves: d.distributionSolves,
       reuses: d.distributionReuses,
       maxResidualKgS: d.maxDryAirResidualKgS,

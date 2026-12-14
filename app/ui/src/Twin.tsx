@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { gallery, simulate, checkAirflow, type SimulationResult, type PhysicsModel } from '@casefit/physics';
 import { CaseExperiment } from './CaseExperiment.js';
+import { Study, MeshSummary } from './Study.js';
 import './twin.css';
 
 type Field = NonNullable<ReturnType<typeof checkAirflow>['field']>;
@@ -219,6 +220,35 @@ function Trace({
   );
 }
 
+// Limit decoded data too, since HTTP Content-Length may describe compressed bytes.
+async function readField(name: string): Promise<unknown> {
+  const limit = 4 * 1024 * 1024;
+  const embedded = document.getElementById('field-' + name);
+  if (embedded) {
+    const text = embedded.textContent ?? '';
+    return text.length <= limit ? JSON.parse(text) : null;
+  }
+  const response = await fetch('./airflow/' + name + '.json');
+  if (!response.ok || !response.body) return null;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let text = '',
+    bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return JSON.parse(text + decoder.decode());
+      bytes += value.length;
+      if (bytes > limit) return null;
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
+
+type Checked = ReturnType<typeof checkAirflow>;
+
 export function Twin() {
   const [position, setPosition] = useState<'A' | 'B'>('A');
   const [open, setOpen] = useState(true);
@@ -229,39 +259,35 @@ export function Twin() {
     const data = gallery(position, open, outage);
     return { ...data, r: simulate(data.model, data.scenario, { mode: 'interactive_preview', steps: 97 }) };
   }, [position, open, outage]);
-  const [raw, setRaw] = useState<unknown>();
+  // The gallery has four fixed fields. Share in-flight reads and keep only
+  // validated successes for this instance of the twin.
+  const cache = useMemo(() => new Map<string, Promise<Checked>>(), []);
+  const [loaded, setLoaded] = useState<{ id: string; result: Checked }>();
   useEffect(() => {
-    const controller = new AbortController();
-    setRaw(undefined);
-    const name = position + (open ? '-open' : '-closed');
-    const embedded = document.getElementById('field-' + name);
-    if (!outage && embedded) {
-      try {
-        setRaw(JSON.parse(embedded.textContent ?? ''));
-      } catch {
-        setRaw(null);
-      }
-    } else if (!outage)
-      fetch('./airflow/' + name + '.json', { signal: controller.signal })
-        .then((resp) => (resp.ok ? resp.json() : null))
-        .then((value) => {
-          if (!controller.signal.aborted) setRaw(value);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setRaw(null);
-        });
-    return () => controller.abort();
-  }, [position, open, outage]);
-  const { field, reason } = useMemo(
-    () => checkAirflow(snapshot, outage ? null : raw),
-    [snapshot, outage, raw],
-  );
+    if (outage) return;
+    let active = true;
+    const id = snapshot.snapshotId;
+    let pending = cache.get(id);
+    if (!pending) {
+      pending = readField(position + (open ? '-open' : '-closed'))
+        .then((raw) => checkAirflow(snapshot, raw, 0.1))
+        .catch(() => ({ field: null, reason: 'Could not read saved airflow field' }));
+      cache.set(id, pending);
+    }
+    pending.then((result) => {
+      if (!result.field) cache.delete(id);
+      if (active) setLoaded({ id, result });
+    });
+    return () => {
+      active = false;
+    };
+  }, [cache, position, open, outage, snapshot]);
+  const current = !outage && loaded?.id === snapshot.snapshotId ? loaded.result : undefined;
+  const field = current?.field ?? null;
   const outlet = r.diagnostics.initialOpeningFlows.find((x) => x.id === 'north');
   const roomShare = outlet ? (100 * (outlet.outKgS - outlet.inKgS)) / 0.192 : 0;
-  const cfdShare = field
-    ? (100 * field.diagnostics.northKgPerSM) /
-      (field.diagnostics.northKgPerSM + field.diagnostics.eastKgPerSM)
-    : 0;
+  const netOut = field ? field.diagnostics.northKgPerSM + field.diagnostics.eastKgPerSM : 0;
+  const cfdShare = field && netOut > 0 ? 100 * (field.diagnostics.northKgPerSM / netOut) : null;
   const a = r.cases['case-a']!;
   const active = metric === 'Airflow' && !field ? 'Temperature' : metric;
   const detailed = active === 'Airflow';
@@ -315,7 +341,8 @@ export function Twin() {
           {detailed && field ? (
             <p>
               Saved 2D CFD · 00:00 UTC · 1 m above floor · {field.nx} × {field.ny} cells · flux imbalance{' '}
-              {(100 * field.diagnostics.relativeFluxError).toFixed(3)}%
+              {(100 * field.diagnostics.relativeFluxError).toFixed(3)}% · supply error{' '}
+              {(100 * field.diagnostics.relativeInletError).toFixed(4)}%
             </p>
           ) : (
             <div className="cf-clock">
@@ -359,13 +386,19 @@ export function Twin() {
             <b>{a.luxHours?.toFixed(0)} lx·h</b>
           </div>
           <small>Estimated exposure over 24 hours</small>
-          {detailed && field && (
+          {detailed && field && cfdShare !== null && (
             <div className="cf-trace">
               <div className="cf-row">
                 <strong>North outlet share</strong>
                 <b>{cfdShare.toFixed(1)}% CFD</b>
               </div>
               <small>Multizone estimate {roomShare.toFixed(1)}% · at 00:00 UTC</small>
+              <MeshSummary
+                name={`${position}-${open ? 'open' : 'closed'}`}
+                id={snapshot.snapshotId}
+                solver={field.solver}
+                share={cfdShare}
+              />
             </div>
           )}
         </aside>
@@ -375,9 +408,9 @@ export function Twin() {
           ? 'CFD snapshot matched · ' + snapshot.snapshotId
           : outage
             ? 'Multizone only · no CFD snapshot for this outage.'
-            : raw === undefined
+            : !current
               ? 'Checking for a saved airflow field…'
-              : 'Multizone only · ' + reason}
+              : 'Multizone only · ' + current.reason}
       </p>
       <details>
         <summary>Assumptions and limits</summary>
@@ -394,6 +427,7 @@ export function Twin() {
           </li>
         </ul>
       </details>
+      <Study key={String(open)} open={open} />
       <CaseExperiment />
     </section>
   );

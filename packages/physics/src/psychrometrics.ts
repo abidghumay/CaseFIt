@@ -6,6 +6,13 @@
 const STANDARD_PRESSURE_PA = 101325;
 const MOLAR_MASS_RATIO = 0.621945;
 
+/** Inverse of the liquid-water law below. Dry air has no finite dew point. */
+export function dewPointFromW(w: number, pressurePa = STANDARD_PRESSURE_PA): number | null {
+  if (!(w > 0 && pressurePa > 0 && Number.isFinite(w + pressurePa))) return null;
+  const log = Math.log((w * pressurePa) / (MOLAR_MASS_RATIO + w) / 610.94);
+  return Number.isFinite(log) && log < 17.625 ? 273.15 + (243.04 * log) / (17.625 - log) : null;
+}
+
 /**
  * Magnus-Tetens saturation vapor pressure over liquid water in Pa.
  */

@@ -1,19 +1,25 @@
 """After building the physics workspace, regenerate the synthetic gallery fields."""
 from pathlib import Path
-import json
 import subprocess
-import sys
+from runner import load_snapshots, run_snapshot, write_result
 
 here = Path(__file__).resolve().parent
 dest = here.parents[1] / "app/ui/public/airflow"
 dest.mkdir(parents=True,exist_ok=True)
 subprocess.run(["node",here/"export.mjs"],check=True)
-for name in ("A-open","B-open","A-closed","B-closed"):
-    snapshot = here / "runs" / (name+".json")
-    output = here / "runs" / (name+"-field.json")
-    subprocess.run([sys.executable,here/"runner.py",snapshot,output,"--iterations","30000"],check=True)
-    result = json.loads(output.read_text())
-    assert result["snapshotId"] == json.loads(snapshot.read_text())["snapshotId"]
+names = ("A-open", "B-open", "A-closed", "B-closed")
+paths = [here / "runs" / (name + ".json") for name in names]
+fields = []
+for spec in load_snapshots(paths):
+    # This spacing represents both gallery footprints and all ports exactly.
+    result = run_snapshot(spec, .1, 30000)
+    if result["status"] != "completed":
+        raise SystemExit("Replay did not converge. No gallery fields published.")
+    fields.append(result)
+
+# All four must converge before replacing any saved field.
+for path, result in zip(paths, fields, strict=True):
+    write_result(path.with_stem(path.stem + "-field"), result)
     # Keep the shipped example reproducible across computers.
     result.pop("seconds")
-    (dest / snapshot.name).write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
+    write_result(dest / path.name, result)

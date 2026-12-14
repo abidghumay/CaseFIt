@@ -1,11 +1,11 @@
 import { createSharedIntegrationFixture } from '@casefit/contracts';
-import { compile } from './compiler.js';
+import { compile, ENGINE_VERSION } from './compiler.js';
 import { airflowSnapshot } from './cfd.js';
 import { humidityRatioFromTRH as ratio } from './psychrometrics.js';
 import type { PhysicalScenario, PhysicalLayout } from './inputs.js';
 
 // Separate synthetic engineering demo. No lender or evidence records are changed.
-export function gallery(position: 'A' | 'B', open: boolean, outage = false) {
+export function galleryInputs(position: 'A' | 'B', open: boolean, outage = false) {
   const base = createSharedIntegrationFixture().plan.layout;
   const room = base.zones[0]!;
   const zoneId = room.zoneId,
@@ -112,18 +112,23 @@ export function gallery(position: 'A' | 'B', open: boolean, outage = false) {
       site: { latitude: 23.81, longitude: 90.41, northDeg: 90, beamLmW: 95, diffuseLmW: 115 },
     },
   };
-  const model = compile(layout);
   const scenario: PhysicalScenario = {
     scenarioId: 'gallery-day',
     provenance: 'representative_synthetic',
     weather,
-    modelVersion: model.modelVersion,
+    modelVersion: ENGINE_VERSION,
     seed: 0,
     unsupportedConditions: [],
     timestepSeconds: 900,
     startUtc: start,
     initialCases: [{ caseId, tempK: 293.15, humidityRatio: rounded(ratio(293.15, 0.48)) }],
   };
+  return { layout, scenario };
+}
+
+export function gallery(position: 'A' | 'B', open: boolean, outage = false) {
+  const { layout, scenario } = galleryInputs(position, open, outage);
+  const model = compile(layout);
   const snapshot = airflowSnapshot(model, scenario, {
     candidateId: position,
     revision: 1,

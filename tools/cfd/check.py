@@ -1,12 +1,11 @@
 """Independent CFD checks. Run replay.py first to refresh the example inputs."""
 from pathlib import Path
-import json
-from runner import solve
+from runner import solve, load_snapshots
 
 base = Path(__file__).resolve().parent
 channel = dict(widthM=8, heightM=2, obstacles=[], speedMs=.08,
                effectiveViscosityM2S=.02)
-spec = json.loads((base / "runs/A-open.json").read_text())
+spec, = load_snapshots([base / "runs/A-open.json"])
 splits = []
 for step in [.125, .1]:
     result = solve(channel, step, channel=True)

@@ -10,12 +10,38 @@ dist = root / "app/ui/dist"
 assert (dist/"index.html").exists(), "Run the UI build first"
 out = root / "tools/cfd/runs"
 out.mkdir(exist_ok=True)
+def check_study(page):
+    study = page.get_by_role("region", name="Layout stress test")
+    study.get_by_role("button", name="Compare both positions").click()
+    study.get_by_text("60 runs", exact=False).first.wait_for(timeout=45000)
+    assert "50 usable" in study.inner_text()
+    assert "0/25" in study.inner_text()
+    study.get_by_role("button", name="Cold arrival").click()
+    assert "10 of 10" in study.inner_text()
+    assert "−2.66" in study.inner_text() or "-2.66" in study.inner_text()
+    study.get_by_role("button", name="HVAC outage").click()
+    assert "No reading above" in study.inner_text()
+    study.get_by_label("Illustrative RH limit").press("Home")
+    assert "0 min" in study.inner_text()
+    study.get_by_role("button", name="Humidity spike").click()
+    assert "5/5" in study.inner_text()
+    assert "25/25" in study.inner_text()
+    study.get_by_label("Illustrative RH limit").fill("49.5")
+    assert "49.5%" in study.inner_text()
+    assert "NaN" not in study.inner_text()
+    assert "Infinity" not in study.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
 with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(dist))) as server:
     Thread(target=server.serve_forever,daemon=True).start()
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width":1150,"height":1040})
         errors = []
+        fields = []
+        workers = []
+        page.on("request", lambda req: workers.append(req.url) if "study.worker-" in req.url else None)
+        page.on("request", lambda req: fields.append(req.url) if "/airflow/" in req.url else None)
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.set_default_timeout(8000)
         page.goto(f"http://127.0.0.1:{server.server_port}/#physics")
@@ -35,6 +61,19 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
                 page.get_by_text("Saved 2D CFD",exact=False).wait_for()
                 assert "matched" in page.get_by_role("status").inner_text()
         page.screenshot(path=str(out/"airflow.png"),full_page=True)
+        assert len(fields) == len(set(fields)) == 4, fields
+        page.get_by_text("Mesh sensitivity", exact=False).first.wait_for()
+        page.get_by_text("0.033 pp",exact=False).wait_for()
+        assert not workers
+        check_study(page)
+        assert len(workers) == 1
+        study = page.get_by_role("region", name="Layout stress test")
+        study.screenshot(path=str(out/"study.png"))
+        page.get_by_label("North window").select_option("closed")
+        study.get_by_role("button", name="Compare both positions").wait_for()
+        study.get_by_role("button", name="Compare both positions").click()
+        study.get_by_role("button", name="Cancel study").click()
+        study.get_by_role("button", name="Compare both positions").wait_for()
         page.get_by_label("Room conditioning").select_option("off")
         page.get_by_text("Multizone only",exact=False).wait_for()
         assert page.get_by_role("button",name="Airflow").is_disabled()
@@ -49,8 +88,10 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         page.get_by_role("button",name="Airflow").click()
         page.get_by_text("Saved 2D CFD",exact=False).wait_for()
         page.get_by_text("First sample above 55% at 32 h 21 min").wait_for()
+        check_study(page)
+        page.get_by_role("region", name="Layout stress test").screenshot(path=str(out/"study-mobile.png"))
         assert not errors, errors
         print("Offline HTML passed with network disabled")
         browser.close()
-        print("Passed all four saved CFD views, clock, outage fallback, humidity and mobile width")
+        print("Passed all four saved CFD views, mesh warning, clock, outage fallback, humidity, cancellation and 60-run studies on desktop and offline mobile")
     server.shutdown()

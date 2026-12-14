@@ -1,12 +1,12 @@
 import { computeCanonicalHash } from '@casefit/contracts';
 import { z } from 'zod';
-import { createAirflow, Unsupported } from './airflow.js';
+import { createAirflow, RHO, Unsupported } from './airflow.js';
 import { balances } from './balances.js';
-import type { PhysicsModel } from './compiler.js';
+import { ENGINE_VERSION, type PhysicsModel } from './compiler.js';
 import { ScenarioSchema, invalid, parse, type PhysicalScenario } from './inputs.js';
 import { createLighting } from './lighting.js';
 import { rollingSwing, series } from './metrics.js';
-import { relativeHumidityFromTW } from './psychrometrics.js';
+import { dewPointFromW, relativeHumidityFromTW } from './psychrometrics.js';
 export type { CaseTimeSeries } from './metrics.js';
 
 const Options = z.object({
@@ -19,7 +19,13 @@ const Options = z.object({
 export type SimulationOptions = z.input<typeof Options>;
 
 export function simulate(model: PhysicsModel, scenario: PhysicalScenario, options: SimulationOptions) {
-  const m = model,
+  // Legacy serialized models predate the optional lining array. An enhanced
+  // model missing its derived states must be compiled again.
+  const m = model.linings
+      ? model
+      : model.modelVersion === ENGINE_VERSION
+        ? { ...model, linings: [] }
+        : invalid('Missing lining states. Recompile the model.'),
     s = parse(ScenarioSchema, scenario),
     o = parse(Options, options);
   const { steps, mode } = o,
@@ -27,7 +33,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     end = (steps - 1) * dt;
   const n = m.cells.length,
     N = n + m.cases.length;
-  if (steps * N > 3000000 || end / o.maxStepSeconds > 2000000)
+  if (steps * (N + m.linings.length) > 3000000 || end / o.maxStepSeconds > 2000000)
     invalid('Run too large. Split horizon or reduce output frequency.');
   const start = Date.parse(s.startUtc ?? s.weather[0]?.timestamp ?? '2000-01-01T00:00:00Z');
   const weatherTimes = s.weather.map((w) => (Date.parse(w.timestamp) - start) / 1000);
@@ -72,8 +78,9 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     assumptions.add('Unknown equipment efficiency. Total electrical energy unavailable.');
   if (s.weather.length) assumptions.add('Weather held until next timestamp.');
   const rooms = new Map(m.zones.map((z) => [z.zoneId, z]));
-  // State vector: temperatures, humidity ratios, accumulated electrical joules.
-  let y = new Float64Array(2 * N + 1);
+  // Air temperatures and humidity ratios, optional (lining K, water kg) pairs, then J.
+  const energy = 2 * (N + m.linings.length);
+  let y = new Float64Array(energy + 1);
   [...m.cells, ...m.cases].forEach((c, i) => {
     const room = rooms.get(c.zoneId)!;
     const init = 'caseId' in c ? initial.get(c.caseId) : undefined;
@@ -101,6 +108,29 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
       ),
     ),
   ];
+  const tolerances = new Float64Array(energy);
+  tolerances.fill(3 * o.toleranceK, 0, N);
+  tolerances.fill(3 * o.toleranceW, N);
+  if (m.linings.length)
+    assumptions.add('Lumped lining temperature. Surface dew point screen excludes liquid water and frost.');
+  if (m.equipment.some((u) => u.rhControl === 'local'))
+    assumptions.add('Humidity control uses current local dry-bulb temperature.');
+  for (const l of m.linings) {
+    y[l.state] = l.initialTempK ?? y[l.air]!;
+    tolerances[l.state] = 3 * o.toleranceK;
+    tolerances[l.state + 1] = 3 * o.toleranceW * RHO * m.cases[l.index]!.volumeM3;
+    if (l.buffer) {
+      y[l.state + 1] = l.buffer.kgPerRh * l.buffer.initialRh;
+      assumptions.add('Finite-rate linear moisture storage and constant latent heat.');
+    }
+    all[l.air]!.surface = {
+      tempK: new Float64Array(steps),
+      storedKg: l.buffer ? new Float64Array(steps) : null,
+      dewPointK: Array<number | null>(steps).fill(null),
+      minMarginK: null,
+      firstRiskS: null,
+    };
+  }
   const { prepare, rates } = balances(m, s.pressurePa);
   const timestampsS = Float64Array.from({ length: steps }, (_, i) => i * dt);
   let t = 0,
@@ -120,6 +150,8 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
   const { airflow, stats } = createAirflow(m);
   let flow: ReturnType<typeof airflow> = { flows: [], exchanges: [], maxResidual: 0, pressurePa: [] };
   const lighting = createLighting(m);
+  const hasSolar = !!m.env.site && m.openings.some((o) => !o.toZoneId);
+  let lightingUpdates = 0;
   let light: ReturnType<typeof lighting> = { lux: [], power: 0 };
   const record = (index?: number) => {
     for (let i = 0; i < N; i++) {
@@ -144,22 +176,48 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
         if (a.illuminanceLux) a.illuminanceLux[index] = light.lux[i - n] ?? 0;
       }
     }
+    for (const l of m.linings) {
+      const surface = all[l.air]!.surface!;
+      const temp = y[l.state]!,
+        stored = y[l.state + 1]!;
+      if (!(temp >= 173 && temp <= 373 && stored >= 0 && stored <= (l.buffer?.kgPerRh ?? 0) + 1e-12))
+        throw new RangeError('Unphysical lining state at ' + l.caseId);
+      const dew = dewPointFromW(y[l.air + N]!, s.pressurePa);
+      if (dew !== null) {
+        surface.minMarginK = Math.min(surface.minMarginK ?? Infinity, temp - dew);
+        if (temp <= dew + 1e-9) {
+          surface.firstRiskS ??= t;
+          reasons.add('Surface condensation possible at ' + l.caseId + ' (liquid water unsupported)');
+        }
+      }
+      if (index !== undefined) {
+        surface.tempK[index] = temp;
+        surface.dewPointK[index] = dew;
+        if (surface.storedKg) surface.storedKg[index] = stored;
+      }
+    }
   };
   function forcing() {
     while (wIndex + 1 < weatherTimes.length && weatherTimes[wIndex + 1]! <= t) wIndex++;
     const weather = s.weather[wIndex];
     if (!weather && s.weather.length) throw new Unsupported('Weather missing at run start');
-    heat.fill(0);
-    light = lighting(t, start + t * 1000, weather, heat);
-    if (!Number.isFinite(light.power) || light.lux.some((v) => v !== null && !Number.isFinite(v)))
-      throw new RangeError('Invalid lighting state');
+    // Steps land exactly on each scheduled change. Only direct sun depends on
+    // the moving solar position between changes. Airflow still depends on y.
+    const changed = t === 0 || t === changes[eventIndex];
+    if (changed || (hasSolar && weather && weather.dniWm2 > 0)) {
+      heat.fill(0);
+      light = lighting(t, start + t * 1000, weather, heat);
+      lightingUpdates++;
+      if (!Number.isFinite(light.power) || light.lux.some((v) => v !== null && !Number.isFinite(v)))
+        throw new RangeError('Invalid lighting state');
+    }
     if (m.vents.length || m.openings.length) {
       flow = airflow(t, y, weather);
       maxResidual = Math.max(maxResidual, flow.maxResidual);
     }
     // Both trials start at y. Even a rejected step can reuse this slope.
     if (t < end) {
-      prepare(t, weather);
+      if (changed) prepare(t, weather);
       rates(y, firstRate, flow.flows, heat, light.power);
     }
   }
@@ -189,8 +247,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
         rates(half, k, flow.flows, heat, light.power);
         midpoint(half, next, step / 2, k);
         let err = 0;
-        for (let i = 0; i < 2 * N; i++)
-          err = Math.max(err, Math.abs(full[i]! - next[i]!) / (3 * (i < N ? o.toleranceK : o.toleranceW)));
+        for (let i = 0; i < energy; i++) err = Math.max(err, Math.abs(full[i]! - next[i]!) / tolerances[i]!);
         h = Math.min(o.maxStepSeconds, step * Math.min(2, Math.max(0.2, 0.9 / Math.cbrt(err))));
         if (!Number.isFinite(err) || (h < 1e-7 && err > 1)) throw new RangeError('Step control failed');
         if (err > 1) {
@@ -207,7 +264,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
           const duration = Math.max(0, Math.min(t + step, receiver.to) - Math.max(t, receiver.from));
           receiver.exposure += (incident * receiver.transmission * duration) / 3600;
         }
-        if (!Number.isFinite(next[2 * N])) throw new RangeError('Invalid power integration');
+        if (!Number.isFinite(next[energy])) throw new RangeError('Invalid power integration');
         const previous = y;
         y = next;
         next = previous;
@@ -232,11 +289,16 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
       a.rhFraction = a.rhFraction.slice(0, samples);
       a.illuminanceLux = a.illuminanceLux?.slice(0, samples) ?? null;
       a.luxHours = null;
+      if (a.surface) {
+        a.surface.tempK = a.surface.tempK.slice(0, samples);
+        a.surface.dewPointK.length = samples;
+        a.surface.storedKg = a.surface.storedKg?.slice(0, samples) ?? null;
+      }
     }
     a.rollingDayRhSwing = rollingSwing(a.rhFraction, dt);
   }
   const joules =
-    samples === steps && m.equipment.every((u) => u.cop !== undefined) && !m.vents.length ? y[2 * N]! : null;
+    samples === steps && m.equipment.every((u) => u.cop !== undefined) && !m.vents.length ? y[energy]! : null;
   return {
     inputHash: computeCanonicalHash({ modelHash: m.inputHash, scenario: s, options: o }),
     modelVersion: m.modelVersion,
@@ -274,6 +336,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     },
     diagnostics: {
       ...stats,
+      lightingUpdates,
       accepted,
       rejected,
       maxDryAirResidualKgS: maxResidual,

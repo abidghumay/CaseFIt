@@ -1,7 +1,7 @@
 import { CP, RHO, type Flow, type Weather, Unsupported } from './airflow.js';
 import type { PhysicsModel } from './compiler.js';
 import { level } from './inputs.js';
-import { humidityRatioFromTRH } from './psychrometrics.js';
+import { humidityRatioFromTRH, relativeHumidityFromTW } from './psychrometrics.js';
 
 const vaporEnergy = 2.5e6; // J/kg, constant latent heat approximation
 export function balances(m: PhysicsModel, pressure: number) {
@@ -24,10 +24,21 @@ export function balances(m: PhysicsModel, pressure: number) {
     z.exteriorUA_WK ? [{ i, ua: (z.exteriorUA_WK * m.cells[i]!.areaM2) / z.floorAreaM2 }] : [],
   );
   // Both case contacts and face mixing transfer equal and opposite loads.
-  const links = m.faces.map(({ a, b, areaM2 }) => {
-    const rate = areaM2 * m.env.mixingKgPerM2S;
-    return { a, b, rate, conductance: rate * CP };
-  });
+  // Pack static links once for the five rate evaluations per trial step.
+  const size = m.faces.length + m.cases.reduce((sum, c) => sum + c.contacts.length, 0);
+  const left = new Int32Array(size),
+    right = new Int32Array(size);
+  const mixing = new Float64Array(size),
+    transfer = new Float64Array(size);
+  let used = 0;
+  function link(a: number, b: number, rate: number, ua = 0) {
+    if (!rate && !ua) return;
+    left[used] = a;
+    right[used] = b;
+    mixing[used] = rate;
+    transfer[used++] = rate * CP + ua;
+  }
+  for (const { a, b, areaM2 } of m.faces) link(a, b, areaM2 * m.env.mixingKgPerM2S);
   const equipment = m.equipment.map((u) => ({
     u,
     fraction: 0,
@@ -38,7 +49,7 @@ export function balances(m: PhysicsModel, pressure: number) {
   m.cases.forEach((c, j) => {
     for (const l of c.contacts) {
       const rate = c.leakagePerSecond * c.volumeM3 * RHO * l.weight;
-      links.push({ a: l.cell, b: n + j, rate, conductance: rate * CP + c.uaWK * l.weight });
+      link(l.cell, n + j, rate, c.uaWK * l.weight);
     }
   });
   const prescribed = Uint8Array.from({ length: count }, (_, i) => (rooms[i]?.prescribed ? 1 : 0));
@@ -72,10 +83,11 @@ export function balances(m: PhysicsModel, pressure: number) {
       const { i, ua } = walls[j]!;
       out[i]! += ua * (weather!.outdoorTempK - y[i]!);
     }
-    for (let j = 0; j < links.length; j++) {
-      const { a, b, rate, conductance } = links[j]!;
-      const q = conductance * (y[b]! - y[a]!),
-        water = rate * (y[b + count]! - y[a + count]!);
+    for (let j = 0; j < used; j++) {
+      const a = left[j]!,
+        b = right[j]!;
+      const q = transfer[j]! * (y[b]! - y[a]!),
+        water = mixing[j]! * (y[b + count]! - y[a + count]!);
       out[a]! += q;
       out[b]! -= q;
       out[a + count]! += water;
@@ -91,23 +103,45 @@ export function balances(m: PhysicsModel, pressure: number) {
       out[to]! += kgS * CP * (incomingT - y[to]!);
       out[to + count]! += kgS * (incomingW - y[to + count]!);
     }
-    for (const { source, sensible, water } of sources) {
+    for (let j = 0; j < sources.length; j++) {
+      const { source, sensible, water } = sources[j]!;
       out[source.cell]! += sensible;
       out[source.cell + count]! += water;
     }
-    for (const { u, fraction: f, targetW } of equipment) {
+    for (let j = 0; j < equipment.length; j++) {
+      const { u, fraction: f, targetW } = equipment[j]!;
       if (!f) continue;
       const a = u.cell,
         temp = y[a]!,
         w = y[a + count]!;
       const delta = Math.max(-u.maxDeltaK, Math.min(u.maxDeltaK, u.setpointK - temp));
       const sensible = Math.max(-u.coolingW, Math.min(u.heatingW, u.dryAirKgS * CP * delta));
-      const target = targetW ?? w;
+      const target =
+        u.rhControl === 'local' && u.rhSetpoint !== undefined
+          ? humidityRatioFromTRH(temp, u.rhSetpoint, pressure)
+          : (targetW ?? w);
       const limit = Math.min(u.moistureKgS, Math.max(0, u.coolingW + Math.min(0, sensible)) / vaporEnergy);
       const water = Math.min(u.moistureKgS, Math.max(-limit, u.dryAirKgS * (target - w)));
       out[a]! += f * (sensible + u.fanW);
       out[a + count]! += f * water;
       power += f * (u.fanW + (Math.abs(sensible) + Math.abs(water) * vaporEnergy) / (u.cop ?? 1));
+    }
+    for (let j = 0; j < m.linings.length; j++) {
+      const { air, state, capacityJK, conductanceWK, buffer } = m.linings[j]!;
+      const surfaceK = y[state]!;
+      const q = conductanceWK * (y[air]! - surfaceK);
+      // Vapor and stored water change by opposite amounts. Adsorption
+      // releases latent heat to the lining, desorption consumes it.
+      let uptake = 0;
+      if (buffer) {
+        const rh = relativeHumidityFromTW(surfaceK, y[air + count]!, pressure);
+        const equilibrium = buffer.kgPerRh * Math.max(0, Math.min(1, rh));
+        uptake = (equilibrium - y[state + 1]!) / buffer.responseS;
+      }
+      out[air]! -= q;
+      out[air + count]! -= uptake;
+      out[state] = (q + vaporEnergy * uptake) / capacityJK;
+      out[state + 1] = uptake;
     }
     for (let i = 0; i < count; i++) {
       if (prescribed[i]) {
@@ -118,7 +152,7 @@ export function balances(m: PhysicsModel, pressure: number) {
       out[i]! /= heat[i]!;
       out[count + i]! /= mass[i]!;
     }
-    out[count * 2] = power;
+    out[out.length - 1] = power;
   }
   return { prepare, rates };
 }
