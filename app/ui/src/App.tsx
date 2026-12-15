@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createSharedIntegrationFixture } from '@casefit/contracts';
+import { ConstraintsAndCandidatesView } from './components/ConstraintsAndCandidatesView.js';
 
 type TabKey = 'designer' | 'physics' | 'constraints' | 'review';
 
@@ -61,15 +62,7 @@ export function App() {
 
       {activeTab === 'constraints' && (
         <section>
-          <h2>Constraints, Evidence & Candidates</h2>
-          <p>Owner: Member 2. Source-linked clauses, evidence freshness, and ranked candidate diffs will mount here.</p>
-          <ul>
-            {fixture.clauses.map((c) => (
-              <li key={c.clauseId}>
-                <strong>{c.clauseId}</strong> ({c.metric}) — state: <code>{c.state}</code>
-              </li>
-            ))}
-          </ul>
+          <ConstraintsAndCandidatesView />
         </section>
       )}
 

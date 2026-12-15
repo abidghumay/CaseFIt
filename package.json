@@ -8,6 +8,7 @@
     "app/*"
   ],
   "scripts": {
+    "dev": "npm run typecheck && npm run dev --workspace=@casefit/ui",
     "typecheck": "tsc -b tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
