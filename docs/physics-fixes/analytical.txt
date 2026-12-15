@@ -1,0 +1,16 @@
+{
+  version: '0.3.0-multizone.2',
+  status: 'completed',
+  accepted: 1,
+  temperatureDifferenceK: 25,
+  exactK: 0.00033546262790251185,
+  symmetricCellGapK: 0.9353158391804186
+}
+{
+  version: '0.3.0-multizone.4',
+  status: 'completed',
+  accepted: 14,
+  temperatureDifferenceK: 0.0004635905471559454,
+  exactK: 0.00033546262790251185,
+  symmetricCellGapK: 0
+}

@@ -1,5 +1,6 @@
 import { computeCanonicalHash } from '@casefit/contracts';
-import type { PhysicsModel } from './compiler.js';
+import { requireCompiled, type PhysicsModel } from './compiler.js';
+import { scenarioBudget } from './budget.js';
 import { invalid, level, parse, ScenarioSchema, type PhysicalScenario } from './inputs.js';
 import { RHO } from './airflow.js';
 import { z } from 'zod';
@@ -11,6 +12,8 @@ export function airflowSnapshot(
   scenario: PhysicalScenario,
   options: { revision: number; candidateId: string; planeM: number; effectiveViscosityM2S: number },
 ) {
+  requireCompiled(model);
+  scenarioBudget(scenario);
   parse(ScenarioSchema, scenario);
   if (scenario.modelVersion !== model.modelVersion) invalid('Scenario model version mismatch');
   if (scenario.unsupportedConditions.length) invalid('Unsupported CFD scenario');
@@ -244,4 +247,31 @@ export function checkAirflow(snapshot: Snapshot, raw: unknown, requestedDxM?: nu
       solid: solid.slice() as boolean[],
     },
   };
+}
+
+// The caller supplies a pin from a trusted build or authenticated job record.
+// Structural validation alone cannot establish where a result came from.
+export async function checkAirflowArtifact(
+  snapshot: Snapshot,
+  raw: string,
+  dxM: number,
+  pinnedSha256: string,
+) {
+  const unavailable = { field: null, reason: 'Unverified CFD artifact' };
+  if (typeof raw !== 'string' || raw.length > 4 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(pinnedSha256))
+    return unavailable;
+  const runtime = globalThis as unknown as {
+    crypto?: { subtle?: { digest(name: string, data: Uint8Array): Promise<ArrayBuffer> } };
+    TextEncoder: new () => { encode(value: string): Uint8Array };
+  };
+  if (!runtime.crypto?.subtle) return unavailable;
+  const bytes = new runtime.TextEncoder().encode(raw.trim());
+  if (bytes.length > 4 * 1024 * 1024) return unavailable;
+  const hash = new Uint8Array(await runtime.crypto.subtle.digest('SHA-256', bytes));
+  if (Array.from(hash, (x) => x.toString(16).padStart(2, '0')).join('') !== pinnedSha256) return unavailable;
+  try {
+    return checkAirflow(snapshot, JSON.parse(raw), dxM);
+  } catch {
+    return unavailable;
+  }
 }

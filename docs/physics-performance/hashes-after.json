@@ -1,0 +1,32 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "8F70C6EBDC8521D3CBB2D462597C388C2A390C2C7C13F3391FB9091F3D198D1B",
+    "Path": "app/ui/public/airflow/A-closed.json"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "EB84E19D08CD52110DFD3F57E768DD115966DB9C28CB09DC65A1C3D74B4FFE18",
+    "Path": "app/ui/public/airflow/A-open.json"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "2627C85D86B376D705BF3664C3373BCCC4ED2F683951A325582573E4D0793086",
+    "Path": "app/ui/public/airflow/B-closed.json"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "F994793313008CAB0B40EBF3D7D7CC979148A73BB5EF42C2053E2B7A90DB514F",
+    "Path": "app/ui/public/airflow/B-open.json"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "C2A04B52F884AC23C0E2DC63E4F7DAFC96D0914FEA9D61EEDA7E353FE98B8351",
+    "Path": "app/ui/src/airflow-pins.json"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "46A25F19BA216409A4772638FFE46580869FD0EFD9E055884197F1C081934B47",
+    "Path": "app/ui/src/mesh-study.json"
+  }
+]

@@ -1,0 +1,212 @@
+
+> casefit@0.1.0 test
+> vitest run tests/solver-regression.test.ts
+
+
+ RUN  v3.2.7 .
+
+ ❯ tests/solver-regression.test.ts (12 tests | 12 failed) 185ms
+   × damps a fast isolated lining mode even where midpoint step doubling agrees at the wrong value 18ms
+     → expected 25 to be close to 0.00033546262790251185, received difference is 24.999664537372098, but expected 0.0005
+   × splits supply and exhaust symmetrically across a cell boundary 16ms
+     → expected 293.16591853581957 to be close to 294.101234375, received difference is 0.9353158391804186, but expected 5e-11
+   × withholds thermal validity without solar site even for closed windows 4ms
+     → expected 'completed' to be 'unsupported' // Object.is equality
+   × withholds thermal validity without solar weather even for closed windows 2ms
+     → expected 'completed' to be 'unsupported' // Object.is equality
+   × does not start another solar day before midnight 3ms
+     → expected [ 146.500929536, …(2) ] to deeply equal [ +0, +0, 293.15 ]
+   × integrates moving direct sun inside a reporting interval 14ms
+     → expected 1368.3028929844459 to be less than 10
+   × reevaluates pressure-driven transport within a step 7ms
+     → expected 0.06450023174699027 to be less than 0.01
+   × looks up a late schedule interval without walking the history 2ms
+     → expected 1024 to be less than 25
+   × protects compiled inputs and rejects altered derived state at both consumers 7ms
+     → expected true to be false // Object.is equality
+   × binds the delivered field to independently pinned bytes 10ms
+     → expected 'undefined' to be 'function' // Object.is equality
+   × declines excessive aggregate work before resolving a layout 45ms
+     → expected [Function] to throw an error
+   × stops when the execution budget has elapsed 57ms
+     → expected 'completed' to be 'unsupported' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/solver-regression.test.ts > damps a fast isolated lining mode even where midpoint step doubling agrees at the wrong value
+AssertionError: expected 25 to be close to 0.00033546262790251185, received difference is 24.999664537372098, but expected 0.0005
+ ❯ tests/solver-regression.test.ts:21:44
+     19|   const a=r.cases['case-a']!;
+     20|   expect(r.status).toBe('completed');
+     21|   expect(a.tempK[1]!-a.surface!.tempK[1]!).toBeCloseTo(Math.exp(-8),3);
+       |                                            ^
+     22|   expect(a.tempK[1]!+a.surface!.tempK[1]!).toBeCloseTo(585.3,8);
+     23| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > splits supply and exhaust symmetrically across a cell boundary
+AssertionError: expected 293.16591853581957 to be close to 294.101234375, received difference is 0.9353158391804186, but expected 5e-11
+ ❯ tests/solver-regression.test.ts:34:42
+     32|   expect(r.status).toBe('completed');
+     33|   expect(r.cells['zone-1#6']!.tempK[1]).toBeGreaterThan(293.15);
+     34|   expect(r.cells['zone-1#12']!.tempK[1]).toBeCloseTo(r.cells['zone-1#6…
+       |                                          ^
+     35|   expect(r.diagnostics.maxDryAirResidualKgS).toBeLessThan(1e-7);
+     36| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > withholds thermal validity without solar site even for closed windows
+ FAIL  tests/solver-regression.test.ts > withholds thermal validity without solar weather even for closed windows
+AssertionError: expected 'completed' to be 'unsupported' // Object.is equality
+
+Expected: "unsupported"
+Received: "completed"
+
+ ❯ tests/solver-regression.test.ts:43:20
+     41|   layout.environment={openings:[openings![1]!],site:missing==='site'?u…
+     42|   const r=run(layout,60,missing==='weather'?[]:scenario.weather);
+     43|   expect(r.status).toBe('unsupported');
+       |                    ^
+     44|   expect(r.validityFlags.reasons.join(' ')).toMatch(/solar/i);
+     45| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > does not start another solar day before midnight
+AssertionError: expected [ 146.500929536, …(2) ] to deeply equal [ +0, +0, 293.15 ]
+
+- Expected
++ Received
+
+  [
+-   0,
+-   0,
+-   293.15,
++   146.500929536,
++   21.129941759999998,
++   295.12212789759997,
+  ]
+
+ ❯ tests/solver-regression.test.ts:49:54
+     47|   const {scenario}=galleryInputs('A',true);
+     48|   for (const row of scenario.weather.slice(11)) {
+     49|     expect([row.dniWm2,row.dhiWm2,row.outdoorTempK]).toEqual([0,0,293.…
+       |                                                      ^
+     50|   }
+     51| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > integrates moving direct sun inside a reporting interval
+AssertionError: expected 1368.3028929844459 to be less than 10
+ ❯ tests/solver-regression.test.ts:62:41
+     60|   const reference=dose(5);
+     61|   expect(reference).toBeGreaterThan(100);
+     62|   expect(Math.abs(dose(900)-reference)).toBeLessThan(10);
+       |                                         ^
+     63| });
+     64|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > reevaluates pressure-driven transport within a step
+AssertionError: expected 0.06450023174699027 to be less than 0.01
+ ❯ tests/solver-regression.test.ts:70:38
+     68|   scenario.weather.forEach(w=>w.outdoorTempK=305);
+     69|   const end=(h:number)=>run(layout,60,scenario.weather,h).cells['zone-…
+     70|   expect(Math.abs(end(60)-end(0.5))).toBeLessThan(0.01);
+       |                                      ^
+     71| });
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > looks up a late schedule interval without walking the history
+AssertionError: expected 1024 to be less than 25
+ ❯ tests/solver-regression.test.ts:77:17
+     75|   const schedule=Array.from({length:1024},(_,i)=>({get startS(){reads+…
+     76|   expect(level(schedule,2046)).toBe(0.7);
+     77|   expect(reads).toBeLessThan(25);
+       |                 ^
+     78|   expect(level(schedule,2047)).toBe(0);
+     79|   expect(level(schedule,0)).toBe(0.7);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > protects compiled inputs and rejects altered derived state at both consumers
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/solver-regression.test.ts:84:53
+     82| it('protects compiled inputs and rejects altered derived state at both…
+     83|   const {model,scenario}=gallery('A',true);
+     84|   expect(Reflect.set(model.cases[0]!.pose!,'xM',2)).toBe(false);
+       |                                                     ^
+     85|   const changed=structuredClone(model);
+     86|   changed.cells[0]!.airVolumeM3=0.2;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > binds the delivered field to independently pinned bytes
+AssertionError: expected 'undefined' to be 'function' // Object.is equality
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ tests/solver-regression.test.ts:95:47
+     93|   const raw=readFileSync('app/ui/public/airflow/A-open.json','utf8').t…
+     94|   const sha=createHash('sha256').update(raw).digest('hex');
+     95|   expect(typeof physics.checkAirflowArtifact).toBe('function');
+       |                                               ^
+     96|   expect((await physics.checkAirflowArtifact(snapshot,raw,0.1,sha)).fi…
+     97|   const changed=JSON.parse(raw);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > declines excessive aggregate work before resolving a layout
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ tests/solver-regression.test.ts:109:31
+    107|   layout.environment!.placements=[];
+    108|   layout.objects=[];
+    109|   expect(()=>compile(layout)).toThrow(/budget|limit/i);
+       |                               ^
+    110| });
+    111|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  tests/solver-regression.test.ts > stops when the execution budget has elapsed
+AssertionError: expected 'completed' to be 'unsupported' // Object.is equality
+
+Expected: "unsupported"
+Received: "completed"
+
+ ❯ tests/solver-regression.test.ts:115:20
+    113|   const {model,scenario}=gallery('A',true);
+    114|   const r=simulate(model,scenario,{mode:'stress_test',steps:97,timeout…
+    115|   expect(r.status).toBe('unsupported');
+       |                    ^
+    116|   expect(r.validityFlags.reasons.join(' ')).toMatch(/deadline/i);
+    117| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  12 failed (12)
+   Start at  01:06:37
+   Duration  1.10s (transform 222ms, setup 0ms, collect 361ms, tests 185ms, environment 0ms, prepare 192ms)

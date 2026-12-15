@@ -5,14 +5,25 @@ const dir = new URL('../app/ui/dist/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, dir), 'utf8');
 const inline = (value) => value.replace(/<\/script/gi, '<\\/script');
 const names = ['A-open', 'B-open', 'A-closed', 'B-closed'];
-const worker = readdirSync(new URL('assets/', dir)).filter((name) => /^study\.worker-[\w-]+\.js$/.test(name));
-if (worker.length !== 1) throw Error('Expected one built study worker');
-const workerSource = inline(JSON.stringify(read('assets/' + worker[0])));
+const workers = ['study', 'preview']
+  .map((kind) => {
+    const worker = readdirSync(new URL('assets/', dir)).filter(
+      (name) => name.startsWith(kind + '.worker-') && name.endsWith('.js'),
+    );
+    if (worker.length !== 1) throw Error('Expected one built ' + kind + ' worker');
+    return (
+      '<script type="application/json" id="' +
+      kind +
+      '-worker">' +
+      inline(JSON.stringify(read('assets/' + worker[0]))) +
+      '</script>'
+    );
+  })
+  .join('\n');
 const fields = names.map((name) => {
-  const raw = JSON.parse(read('airflow/' + name + '.json'));
-  return (
-    '<script type="application/json" id="field-' + name + '">' + inline(JSON.stringify(raw)) + '</script>'
-  );
+  // Preserve numeric spelling. The application authenticates these bytes.
+  const raw = read('airflow/' + name + '.json').trim();
+  return '<script type="application/json" id="field-' + name + '">' + inline(raw) + '</script>';
 });
 const html = read('index.html')
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/, (_, css) => '<style>' + read(css) + '</style>')
@@ -20,9 +31,7 @@ const html = read('index.html')
     /<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/,
     (_, src) =>
       fields.join('\n') +
-      '<script type="application/json" id="study-worker">' +
-      workerSource +
-      '</script>' +
+      workers +
       '<script type="module">if(!location.hash)location.hash="physics";\n' +
       inline(read(src)) +
       '</script>',

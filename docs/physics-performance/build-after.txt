@@ -1,0 +1,43 @@
+
+> casefit@0.1.0 build
+> npm run typecheck && npm run build --workspaces --if-present
+
+
+> casefit@0.1.0 typecheck
+> tsc -b tsconfig.json
+
+
+> @casefit/contracts@0.1.0 build
+> tsc -b
+
+
+> @casefit/intelligence@0.1.0 build
+> tsc -b
+
+
+> @casefit/optimizer@0.1.0 build
+> tsc -b
+
+
+> @casefit/physics@0.1.0 build
+> tsc -b
+
+
+> @casefit/forge-app@0.1.0 build
+> tsc -b
+
+
+> @casefit/ui@0.1.0 build
+> tsc -b && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 76 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                           0.45 kB │ gzip:   0.30 kB
+dist/assets/study.worker-WRaPm9GY.js    131.55 kB
+dist/assets/preview.worker-iE45Uv3R.js  132.55 kB
+dist/assets/index-B7BDKTpz.css            4.20 kB │ gzip:   1.42 kB
+dist/assets/index-CYsnzw3K.js           367.11 kB │ gzip: 112.78 kB
+✓ built in 3.19s

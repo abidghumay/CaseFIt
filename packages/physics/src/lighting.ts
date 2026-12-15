@@ -5,7 +5,8 @@ import type { Weather } from './airflow.js';
 
 // Horizontal receiver at the case top. Direct sun must cross a defined aperture.
 export function createLighting(m: PhysicsModel) {
-  const lux = m.cases.map<number | null>((c) => (c.pose ? 0 : null));
+  const initial = m.cases.map<number | null>((c) => (c.pose ? 0 : null));
+  const lux = initial.slice();
   const result = { lux, power: 0 };
   const lamps = m.lights.map((l) => {
     const receivers: { i: number; fullLux: number }[] = [];
@@ -24,8 +25,32 @@ export function createLighting(m: PhysicsModel) {
     return { l, receivers };
   });
   const site = m.env.site;
+  const rad = Math.PI / 180;
+  // Project fixed case positions into each window's local coordinates once.
+  // Direction, aperture intersection and solar heating still use the stage time.
+  const windows = m.openings
+    .filter((o) => !o.toZoneId)
+    .map((o) => {
+      const n = o.normalDeg * rad,
+        c = Math.cos(n),
+        s = Math.sin(n);
+      const receivers: { i: number; depth: number; along: number; top: number }[] = [];
+      m.cases.forEach(({ pose: p, zoneId }, i) => {
+        if (!p || zoneId !== o.zoneId) return;
+        const dx = o.xM - p.xM,
+          dy = o.yM - p.yM;
+        receivers.push({ i, depth: dx * c + dy * s, along: -dx * s + dy * c, top: p.heightM + p.baseM });
+      });
+      return {
+        o,
+        n,
+        receivers,
+        paths: o.paths.slice(),
+        gainArea: (o.solarGainFraction ?? 0) * o.widthM * o.heightM,
+      };
+    });
   return function lighting(t: number, utcMs: number, weather: Weather | undefined, heat: Float64Array) {
-    for (let i = 0; i < lux.length; i++) lux[i] = m.cases[i]!.pose ? 0 : null;
+    for (let i = 0; i < lux.length; i++) lux[i] = initial[i]!;
     let power = 0;
     for (const { l, receivers } of lamps) {
       const fraction = level(l.schedule, t);
@@ -34,38 +59,46 @@ export function createLighting(m: PhysicsModel) {
       power += watts;
       for (const { i, fullLux } of receivers) lux[i]! += fullLux * fraction;
     }
-    const sun = site && weather ? getPosition(new Date(utcMs), site.latitude, site.longitude) : undefined;
-    for (const o of m.openings) {
-      if (o.toZoneId) continue;
-      const knownLight = o.visibleTransmittance !== undefined && o.diffuseFactor !== undefined;
-      if (!site || !weather || !sun || !knownLight) {
-        m.cases.forEach((c, i) => {
-          if (c.zoneId === o.zoneId) lux[i] = null;
-        });
-        if (!site || !weather || !sun) continue;
+    const sun =
+      windows.length && site && weather
+        ? getPosition(new Date(utcMs), site.latitude, site.longitude)
+        : undefined;
+    const az = sun ? (site!.northDeg - sun.azimuth) * rad : 0;
+    const alt = sun ? sun.altitude * rad : 0;
+    const cosAlt = Math.cos(alt),
+      sinAlt = Math.sin(alt);
+    for (let j = 0; j < windows.length; j++) {
+      const { o, n, receivers, paths, gainArea } = windows[j]!;
+      if (!site || !weather || !sun) {
+        for (const r of receivers) lux[r.i] = null;
+        continue;
       }
-      const rad = Math.PI / 180,
-        az = (site.northDeg - sun.azimuth) * rad;
-      const alt = sun.altitude * rad,
-        n = o.normalDeg * rad;
-      const normal = Math.cos(az - n) * Math.cos(alt);
+      const normal = Math.cos(az - n) * cosAlt;
       const beam = alt > 0 && normal > 0 ? weather.dniWm2 : 0;
-      heat[o.cell]! +=
-        (o.solarGainFraction ?? 0) * o.widthM * o.heightM * (beam * normal + weather.dhiWm2 * 0.5);
-      m.cases.forEach(({ pose: p, zoneId }, i) => {
-        if (!p || zoneId !== o.zoneId || lux[i] === null) return;
-        const dx = o.xM - p.xM,
-          dy = o.yM - p.yM;
-        const distance = normal > 0 ? (dx * Math.cos(n) + dy * Math.sin(n)) / normal : -1;
-        const offset = -dx * Math.sin(n) + dy * Math.cos(n) - distance * Math.cos(alt) * Math.sin(az - n);
-        const z = p.heightM + p.baseM + distance * Math.sin(alt);
-        const direct =
-          distance > 0 && Math.abs(offset) <= o.widthM / 2 && z >= o.sillM && z <= o.sillM + o.heightM;
-        lux[i]! +=
-          o.visibleTransmittance! *
-          (weather.dhiWm2 * site.diffuseLmW * o.diffuseFactor! +
-            (direct ? beam * site.beamLmW * Math.sin(alt) : 0));
-      });
+      const watts = gainArea * (beam * normal + weather.dhiWm2 * 0.5);
+      for (let h = 0; h < paths.length; h++) {
+        const path = paths[h]!;
+        heat[path.cell]! += watts * path.weight;
+      }
+      if (o.visibleTransmittance === undefined || o.diffuseFactor === undefined) {
+        for (const r of receivers) lux[r.i] = null;
+        continue;
+      }
+      const diffuse = weather.dhiWm2 * site.diffuseLmW * o.diffuseFactor;
+      const sinAngle = beam ? Math.sin(az - n) : 0;
+      for (let h = 0; h < receivers.length; h++) {
+        const { i, depth, along, top } = receivers[h]!;
+        if (lux[i] === null) continue;
+        let direct = 0;
+        if (beam && depth > 0) {
+          const distance = depth / normal;
+          const offset = along - distance * cosAlt * sinAngle;
+          const z = top + distance * sinAlt;
+          if (distance > 0 && Math.abs(offset) <= o.widthM / 2 && z >= o.sillM && z <= o.sillM + o.heightM)
+            direct = beam * site.beamLmW * sinAlt;
+        }
+        lux[i]! += o.visibleTransmittance * (diffuse + direct);
+      }
     }
     result.power = power;
     return result;

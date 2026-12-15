@@ -1,0 +1,2293 @@
+{
+  "previous": "current solver with legacy settings",
+  "matched": 100,
+  "risk": 20,
+  "maxResidualKgS": 1.147884738650351e-11,
+  "referenceStepComparison": {
+    "maxChangeRh": 0.000004250847227382781,
+    "maxChangeK": 0.00009430105552610257,
+    "maxMarginChangeK": 0.00010168916418251683
+  },
+  "rows": [
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "2e73bb44b0bf4f7f",
+      "status": "completed",
+      "peakRh": 0.4944389678776741,
+      "peakK": 295.5625764865984,
+      "marginK": 10.94739789601823,
+      "riskS": null,
+      "before": {
+        "runId": "067c66a83521d017",
+        "peakRh": 0.5016285682664037,
+        "peakK": 295.89253637143963
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "d07c76101a4e1b4b",
+          "peakRh": 0.5040218695410714,
+          "peakK": 295.89253652581135
+        },
+        "thermalLining": {
+          "runId": "9680323d3091a16a",
+          "peakRh": 0.4979629043275841,
+          "peakK": 295.5699598465006
+        },
+        "bufferedLining": {
+          "runId": "bba094e7ddf68d0c",
+          "peakRh": 0.4909356771016987,
+          "peakK": 295.5567048859428
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "03d1cbcf07a382e4",
+      "status": "completed",
+      "peakRh": 0.4924934315410771,
+      "peakK": 295.5396746782873,
+      "marginK": 11.008078164599453,
+      "riskS": null,
+      "before": {
+        "runId": "71ca664ac87f2321",
+        "peakRh": 0.5033984941455624,
+        "peakK": 295.8808388479972
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "f2cab2ec8b52220b",
+      "status": "completed",
+      "peakRh": 0.49455640270386775,
+      "peakK": 295.5807767309091,
+      "marginK": 10.848596860356963,
+      "riskS": null,
+      "before": {
+        "runId": "a5a4bc8455d094b7",
+        "peakRh": 0.5007402305182443,
+        "peakK": 295.9038095237567
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "26e6b4d0dae78523",
+      "status": "completed",
+      "peakRh": 0.48997884106301626,
+      "peakK": 295.98099985622224,
+      "marginK": 11.086223599878053,
+      "riskS": null,
+      "before": {
+        "runId": "2aeb122e51f504d9",
+        "peakRh": 0.5004464230888228,
+        "peakK": 296.3704499018189
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "436198e24f9b7749",
+      "status": "completed",
+      "peakRh": 0.4972414040483006,
+      "peakK": 295.3915070572513,
+      "marginK": 10.857695805176661,
+      "riskS": null,
+      "before": {
+        "runId": "d9fd0ee3bcb6b128",
+        "peakRh": 0.5025488166094383,
+        "peakK": 295.7061535594466
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "f262b2ed866a3831",
+      "status": "completed",
+      "peakRh": 0.4892389790667687,
+      "peakK": 296.8549077418153,
+      "marginK": 11.014014721062495,
+      "riskS": null,
+      "before": {
+        "runId": "df63a8f981833f99",
+        "peakRh": 0.5011531751725345,
+        "peakK": 297.3757098129567
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "6ca4f05197c3aa45",
+          "peakRh": 0.5062046554731517,
+          "peakK": 297.37570971923003
+        },
+        "thermalLining": {
+          "runId": "fc51904455673228",
+          "peakRh": 0.4929509939713436,
+          "peakK": 296.8745779172032
+        },
+        "bufferedLining": {
+          "runId": "d0d578b216c0bf5a",
+          "peakRh": 0.48685806482253025,
+          "peakK": 296.8448907305923
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "7599b7aa05c33982",
+      "status": "completed",
+      "peakRh": 0.4895328292270694,
+      "peakK": 296.82135744192067,
+      "marginK": 11.17999089926343,
+      "riskS": null,
+      "before": {
+        "runId": "951c6f076a58d4fb",
+        "peakRh": 0.504309002814207,
+        "peakK": 297.3592285568608
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "7db18d05a6915c05",
+      "status": "completed",
+      "peakRh": 0.49169538086640885,
+      "peakK": 296.8829662422027,
+      "marginK": 10.830107336293452,
+      "riskS": null,
+      "before": {
+        "runId": "ca6e932d356084b9",
+        "peakRh": 0.49888419931202793,
+        "peakK": 297.3916773736964
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "6100bb1100c9d74d",
+      "status": "completed",
+      "peakRh": 0.48571661472070893,
+      "peakK": 297.03633521828414,
+      "marginK": 11.085929247322724,
+      "riskS": null,
+      "before": {
+        "runId": "06db8903c0e9ef43",
+        "peakRh": 0.49857490433375123,
+        "peakK": 297.59579569522987
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "2c62052fe59bfe73",
+      "status": "completed",
+      "peakRh": 0.49351830929053514,
+      "peakK": 296.8808486328777,
+      "marginK": 10.953037985445974,
+      "riskS": null,
+      "before": {
+        "runId": "ff2706e60e3f11ee",
+        "peakRh": 0.5031946377853501,
+        "peakK": 297.4019430862173
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "8009681cb9be39f4",
+      "status": "completed",
+      "peakRh": 0.4960466070997088,
+      "peakK": 295.5675102048184,
+      "marginK": 10.898254454617813,
+      "riskS": null,
+      "before": {
+        "runId": "efd9f7f083c0f58c",
+        "peakRh": 0.5022817213247663,
+        "peakK": 295.8925347989335
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "958a1d28dedad9a8",
+          "peakRh": 0.5049261379314428,
+          "peakK": 295.89253512284466
+        },
+        "thermalLining": {
+          "runId": "d4c47941609c20b5",
+          "peakRh": 0.4986113878825056,
+          "peakK": 295.56995862330865
+        },
+        "bufferedLining": {
+          "runId": "3540bff7b478c69f",
+          "peakRh": 0.49254408323954113,
+          "peakK": 295.5616443723934
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "ad9bccaf89baf0f7",
+      "status": "completed",
+      "peakRh": 0.49426791328764963,
+      "peakK": 295.5427660244349,
+      "marginK": 10.954229514622625,
+      "riskS": null,
+      "before": {
+        "runId": "8a64366e9db5d74e",
+        "peakRh": 0.5051609853696697,
+        "peakK": 295.880835756469
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "6ef08534f8eb2468",
+      "status": "completed",
+      "peakRh": 0.49574701879629646,
+      "peakK": 295.58676605861194,
+      "marginK": 10.810359154995467,
+      "riskS": null,
+      "before": {
+        "runId": "be2a215cd9163e2c",
+        "peakRh": 0.5009316341507011,
+        "peakK": 295.90380793529573
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "68caa4e83782a280",
+      "status": "completed",
+      "peakRh": 0.49072437171597083,
+      "peakK": 295.9832745984065,
+      "marginK": 11.068983599751391,
+      "riskS": null,
+      "before": {
+        "runId": "f1adc872ef892e06",
+        "peakRh": 0.500760179231752,
+        "peakK": 296.370449747547
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "01dd01b6db444856",
+      "status": "completed",
+      "peakRh": 0.49947953358226843,
+      "peakK": 295.39839679172593,
+      "marginK": 10.789653827532845,
+      "riskS": null,
+      "before": {
+        "runId": "d2570a431fa57c33",
+        "peakRh": 0.5034531075735715,
+        "peakK": 295.70615155070357
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "6c923e3e5dec766e",
+      "status": "completed",
+      "peakRh": 0.488314576011226,
+      "peakK": 298.46286839420367,
+      "marginK": 10.962270459772242,
+      "riskS": null,
+      "before": {
+        "runId": "5f4fa2a50458fbd1",
+        "peakRh": 0.503756565936685,
+        "peakK": 299.20734690602194
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "9b827f52a3fc6c1e",
+          "peakRh": 0.5078199753076885,
+          "peakK": 299.20734827821775
+        },
+        "thermalLining": {
+          "runId": "2ba435f08a1e13ac",
+          "peakRh": 0.4955941096670521,
+          "peakK": 298.49248163617403
+        },
+        "bufferedLining": {
+          "runId": "0db97ae1ea109a9d",
+          "peakRh": 0.48689395511630107,
+          "peakK": 298.45309075845967
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "bd8e94be3f327f1e",
+      "status": "completed",
+      "peakRh": 0.4898515803977499,
+      "peakK": 298.4152286624022,
+      "marginK": 11.150163433179557,
+      "riskS": null,
+      "before": {
+        "runId": "d8d9ffc2095bfc76",
+        "peakRh": 0.5102313886968664,
+        "peakK": 299.1834410336097
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "dec16b7088431618",
+      "status": "completed",
+      "peakRh": 0.49187907552081633,
+      "peakK": 298.50312822171946,
+      "marginK": 10.727658587584017,
+      "riskS": null,
+      "before": {
+        "runId": "ca778c97d4627afb",
+        "peakRh": 0.5006107979254948,
+        "peakK": 299.2299406523326
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "7ac789027ad0db0e",
+      "status": "completed",
+      "peakRh": 0.48582322818205137,
+      "peakK": 299.88259364425153,
+      "marginK": 10.996929427283305,
+      "riskS": null,
+      "before": {
+        "runId": "0fa3bf4624ac9b4a",
+        "peakRh": 0.5030055893150653,
+        "peakK": 300.8412114999256
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "329ef16ab896dd92",
+      "status": "completed",
+      "peakRh": 0.49287125675458626,
+      "peakK": 297.8096257364268,
+      "marginK": 10.92216018260791,
+      "riskS": null,
+      "before": {
+        "runId": "95c52c8ca8210990",
+        "peakRh": 0.5044605521034924,
+        "peakK": 298.45052148304666
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "55efc2a33f1bb10c",
+      "status": "completed",
+      "peakRh": 0.49271030483607087,
+      "peakK": 296.2964914843571,
+      "marginK": 11.0114711363359,
+      "riskS": null,
+      "before": {
+        "runId": "d8d170f171b51f42",
+        "peakRh": 0.5024843769794013,
+        "peakK": 296.94888939545837
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "70538d63a3184218",
+          "peakRh": 0.5045583621931404,
+          "peakK": 296.94889232196755
+        },
+        "thermalLining": {
+          "runId": "40a2d775349a05b2",
+          "peakRh": 0.4978855103369931,
+          "peakK": 296.304563975493
+        },
+        "bufferedLining": {
+          "runId": "4e1ac9eb605a7054",
+          "peakRh": 0.49012782884942924,
+          "peakK": 296.2955277504606
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "7eb685eaf4a29061",
+      "status": "completed",
+      "peakRh": 0.4915362984047793,
+      "peakK": 296.25489695845647,
+      "marginK": 11.04935073866909,
+      "riskS": null,
+      "before": {
+        "runId": "f14a68828cd71081",
+        "peakRh": 0.506070015479079,
+        "peakK": 296.92088221171826
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "1b4a653b21372224",
+      "status": "completed",
+      "peakRh": 0.49246268952089844,
+      "peakK": 296.33331098116173,
+      "marginK": 10.848596860356963,
+      "riskS": null,
+      "before": {
+        "runId": "ff954c2bede6756c",
+        "peakRh": 0.5008395729600915,
+        "peakK": 296.97609452164954
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "95c9af17b8e05fa4",
+      "status": "completed",
+      "peakRh": 0.48828034030123896,
+      "peakK": 296.54005058686533,
+      "marginK": 11.086223599878053,
+      "riskS": null,
+      "before": {
+        "runId": "93d1e73b9d192b04",
+        "peakRh": 0.5010075505135673,
+        "peakK": 297.23237399854526
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "90feef0a8a9ad05d",
+      "status": "completed",
+      "peakRh": 0.49547362872065775,
+      "peakK": 296.2299027037365,
+      "marginK": 10.923860834814263,
+      "riskS": null,
+      "before": {
+        "runId": "c9de2821479acaf6",
+        "peakRh": 0.5035863051779114,
+        "peakK": 296.866267029637
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "c93bdfe5c7232045",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "fd09be05255e5d45",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "c530e930cccf3200",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "befd7cb82667af9c",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "5485e9493b82c74d",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "f90d54a06a00e1e7",
+      "status": "completed",
+      "peakRh": 0.49273543333662856,
+      "peakK": 295.8255187159556,
+      "marginK": 10.977493092118152,
+      "riskS": null,
+      "before": {
+        "runId": "7c2fa48c20675ceb",
+        "peakRh": 0.5026888038426941,
+        "peakK": 296.21752180187184
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "3efb0b62380b7eb1",
+          "peakRh": 0.5041176982961049,
+          "peakK": 296.21752459537174
+        },
+        "thermalLining": {
+          "runId": "ab2070dcac6ed993",
+          "peakRh": 0.49821813425111156,
+          "peakK": 295.8374667273724
+        },
+        "bufferedLining": {
+          "runId": "18500d41463a325e",
+          "peakRh": 0.4907015280727214,
+          "peakK": 295.8222063301697
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "ee85cf34388f2c17",
+      "status": "completed",
+      "peakRh": 0.4911731930781108,
+      "peakK": 295.8009927157159,
+      "marginK": 11.056546312124283,
+      "riskS": null,
+      "before": {
+        "runId": "f6e4ad813952d92a",
+        "peakRh": 0.5049727175380375,
+        "peakK": 296.20342297629645
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "6f4db518e6fce7c3",
+      "status": "completed",
+      "peakRh": 0.4937967201234222,
+      "peakK": 295.8453173047174,
+      "marginK": 10.784016648075692,
+      "riskS": null,
+      "before": {
+        "runId": "b94dd265635702e6",
+        "peakRh": 0.5016906909736072,
+        "peakK": 296.2311168515615
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "1c95860102e1f216",
+      "status": "completed",
+      "peakRh": 0.48818842592654416,
+      "peakK": 295.9331758712408,
+      "marginK": 11.065261398250868,
+      "riskS": null,
+      "before": {
+        "runId": "1f2136a462abb15f",
+        "peakRh": 0.5007636194507457,
+        "peakK": 296.3457003429611
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "3de4765b89386f90",
+      "status": "completed",
+      "peakRh": 0.4959103146293477,
+      "peakK": 295.70057891478467,
+      "marginK": 10.905318525672726,
+      "riskS": null,
+      "before": {
+        "runId": "ca8ce9f8f6782587",
+        "peakRh": 0.5038359223943264,
+        "peakK": 296.0804519995895
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "43c1f121c96fc229",
+      "status": "completed",
+      "peakRh": 0.48824717490040465,
+      "peakK": 297.5625871772543,
+      "marginK": 10.9773643772823,
+      "riskS": null,
+      "before": {
+        "runId": "988ffda58c448065",
+        "peakRh": 0.5015958480506845,
+        "peakK": 298.21052716646756
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "886893af3a6b2e0b",
+          "peakRh": 0.5044951947897236,
+          "peakK": 298.21052720102034
+        },
+        "thermalLining": {
+          "runId": "c5cff875b3c66b7d",
+          "peakRh": 0.4929016633801204,
+          "peakK": 297.5949967544602
+        },
+        "bufferedLining": {
+          "runId": "be32bb0097ebd254",
+          "peakRh": 0.4878346117272113,
+          "peakK": 297.55733255501684
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "f16e44dd53423b99",
+      "status": "completed",
+      "peakRh": 0.4840994132681949,
+      "peakK": 297.52588190556907,
+      "marginK": 11.192485620484945,
+      "riskS": null,
+      "before": {
+        "runId": "ab835640316a31e8",
+        "peakRh": 0.5056718027466933,
+        "peakK": 298.18967047564837
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "e1660e297618456d",
+      "status": "completed",
+      "peakRh": 0.49328916609420165,
+      "peakK": 297.5940674038627,
+      "marginK": 10.781169746249532,
+      "riskS": null,
+      "before": {
+        "runId": "1d7e003c3ec249cc",
+        "peakRh": 0.4988001768353365,
+        "peakK": 298.230557332837
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "bc7d5ac069fdc9bc",
+      "status": "completed",
+      "peakRh": 0.485585433901172,
+      "peakK": 297.44284860826355,
+      "marginK": 11.07772965029352,
+      "riskS": null,
+      "before": {
+        "runId": "d0652dcd1be89a11",
+        "peakRh": 0.497520474391076,
+        "peakK": 298.0889081390461
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "e1d7eaee87c15b66",
+      "status": "completed",
+      "peakRh": 0.4898773361279072,
+      "peakK": 297.6170473387924,
+      "marginK": 10.911786635830708,
+      "riskS": null,
+      "before": {
+        "runId": "177c560979feb949",
+        "peakRh": 0.5042913251233616,
+        "peakK": 298.26617893447786
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "cc88e4382cd1b4fc",
+      "status": "completed",
+      "peakRh": 0.49484841354931675,
+      "peakK": 295.8319487283012,
+      "marginK": 10.942545068578056,
+      "riskS": null,
+      "before": {
+        "runId": "547495541bcbaac8",
+        "peakRh": 0.5035585135575082,
+        "peakK": 296.2175213802578
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "395df83685da85be",
+          "peakRh": 0.5049873537584253,
+          "peakK": 296.21752180628556
+        },
+        "thermalLining": {
+          "runId": "ce8cf464ecf8fc90",
+          "peakRh": 0.499080334367752,
+          "peakK": 295.8374647043826
+        },
+        "bufferedLining": {
+          "runId": "772bbc95725a0331",
+          "peakRh": 0.4928150785973947,
+          "peakK": 295.82864604342024
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "f28c8c0cc173b18c",
+      "status": "completed",
+      "peakRh": 0.4935108145066467,
+      "peakK": 295.8050281668508,
+      "marginK": 10.98546848278039,
+      "riskS": null,
+      "before": {
+        "runId": "78c91bd58ad6c875",
+        "peakRh": 0.5072832237289034,
+        "peakK": 296.2034199613749
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "927c302007b788a0",
+      "status": "completed",
+      "peakRh": 0.49443349420767135,
+      "peakK": 295.8531183448649,
+      "marginK": 10.723907983352149,
+      "riskS": null,
+      "before": {
+        "runId": "745c2679ec848eb9",
+        "peakRh": 0.5019467438896241,
+        "peakK": 296.23111204738564
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "e67ee855c5ac17c9",
+      "status": "completed",
+      "peakRh": 0.4891869422183395,
+      "peakK": 295.9361802840318,
+      "marginK": 11.065261398250868,
+      "riskS": null,
+      "before": {
+        "runId": "89a1b97c11909354",
+        "peakRh": 0.501177581148797,
+        "peakK": 296.34569974603113
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "2cc29c4b1af2ee1b",
+      "status": "completed",
+      "peakRh": 0.49874636348150214,
+      "peakK": 295.70930857162904,
+      "marginK": 10.818933994255133,
+      "riskS": null,
+      "before": {
+        "runId": "f04f0e801e2ee99c",
+        "peakRh": 0.5049960655418916,
+        "peakK": 296.08044884881576
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "08bab86e7c1ee452",
+      "status": "completed",
+      "peakRh": 0.48922930228596945,
+      "peakK": 298.7052652595013,
+      "marginK": 10.871881856112964,
+      "riskS": null,
+      "before": {
+        "runId": "5c17cfee3288cc42",
+        "peakRh": 0.5048177715746656,
+        "peakK": 299.521145398248
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "57d5ea0f15f32063",
+          "peakRh": 0.5069862868143634,
+          "peakK": 299.521143811849
+        },
+        "thermalLining": {
+          "runId": "b68ca03f4ec38633",
+          "peakRh": 0.49536834836014393,
+          "peakK": 298.74059084546
+        },
+        "bufferedLining": {
+          "runId": "156c34aa8ca4c4d6",
+          "peakRh": 0.48877397268283096,
+          "peakK": 298.6995511189061
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "d15dd85d545180fd",
+      "status": "completed",
+      "peakRh": 0.4876437216000301,
+      "peakK": 298.6563024254223,
+      "marginK": 11.157405844842287,
+      "riskS": null,
+      "before": {
+        "runId": "5a801ab35dd740f3",
+        "peakRh": 0.5120467326401617,
+        "peakK": 299.49450544936184
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "07f67c0c000473fc",
+      "status": "completed",
+      "peakRh": 0.495747877937814,
+      "peakK": 298.7469527832156,
+      "marginK": 10.599228390362043,
+      "riskS": null,
+      "before": {
+        "runId": "3d5669cf06947f1f",
+        "peakRh": 0.5013647609663144,
+        "peakK": 299.5464275093735
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "ecdb09440e947154",
+      "status": "completed",
+      "peakRh": 0.4874520904327716,
+      "peakK": 299.21484260523715,
+      "marginK": 10.919745875077126,
+      "riskS": null,
+      "before": {
+        "runId": "3851260981f06639",
+        "peakRh": 0.5027426830096401,
+        "peakK": 300.13322402323143
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "019a94eaa3c68096",
+      "status": "completed",
+      "peakRh": 0.49043252694684886,
+      "peakK": 298.2134175111688,
+      "marginK": 10.839417502939568,
+      "riskS": null,
+      "before": {
+        "runId": "821066965d72585e",
+        "peakRh": 0.5058675449938687,
+        "peakK": 298.9379592296783
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "f8c9498c8ef7ab3f",
+      "status": "completed",
+      "peakRh": 0.4917130600345007,
+      "peakK": 296.19992178069435,
+      "marginK": 10.977493092118152,
+      "riskS": null,
+      "before": {
+        "runId": "08928fe72261cd74",
+        "peakRh": 0.5030837282217825,
+        "peakK": 296.714427425518
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "e7ea16e42ebf2a67",
+          "peakRh": 0.5043345008088826,
+          "peakK": 296.7144313362023
+        },
+        "thermalLining": {
+          "runId": "4311fe869870c621",
+          "peakRh": 0.498020935706997,
+          "peakK": 296.21517255161297
+        },
+        "bufferedLining": {
+          "runId": "5fc4c08bdc447d80",
+          "peakRh": 0.4901788546826341,
+          "peakK": 296.1986949872923
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "a259f7df17027208",
+      "status": "completed",
+      "peakRh": 0.490601333639241,
+      "peakK": 296.1704228059841,
+      "marginK": 11.0820553323083,
+      "riskS": null,
+      "before": {
+        "runId": "71e52f0ca872f0f3",
+        "peakRh": 0.5062874692279836,
+        "peakK": 296.69500221282885
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "3c8dd6c0a492e423",
+      "status": "completed",
+      "peakRh": 0.4937967201234222,
+      "peakK": 296.2248052006377,
+      "marginK": 10.784016648075692,
+      "riskS": null,
+      "before": {
+        "runId": "42e5e020205f9b83",
+        "peakRh": 0.5016826915556719,
+        "peakK": 296.73319717349017
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "6c56078d16ef459e",
+      "status": "completed",
+      "peakRh": 0.4875713108518494,
+      "peakK": 296.1255442225407,
+      "marginK": 11.065261398250868,
+      "riskS": null,
+      "before": {
+        "runId": "dcd2b9f5f997b17e",
+        "peakRh": 0.500904443671717,
+        "peakK": 296.59533443080994
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "96d4abd8f3ee62d7",
+      "status": "completed",
+      "peakRh": 0.4946495323819332,
+      "peakK": 296.20764551253933,
+      "marginK": 10.921311350052463,
+      "riskS": null,
+      "before": {
+        "runId": "25d84adfb2ad212c",
+        "peakRh": 0.5044242446562904,
+        "peakK": 296.746023245718
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "7f037ca8fe55c79c",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "0bd10a2f8f01b4b7",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "da9946ad3e29d8f5",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "b436c34c01a4ac98",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "4e65b9dc1bdb9760",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "ae4b2bb88b626bab",
+      "status": "completed",
+      "peakRh": 0.4910217390734106,
+      "peakK": 295.3796116295747,
+      "marginK": 11.0502601335387,
+      "riskS": null,
+      "before": {
+        "runId": "f0beae58b5086b97",
+        "peakRh": 0.4991478007755346,
+        "peakK": 295.68419929767526
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "346f3ac21f47ff01",
+          "peakRh": 0.5016199453665984,
+          "peakK": 295.6841994086715
+        },
+        "thermalLining": {
+          "runId": "a2e05f4ddf027016",
+          "peakRh": 0.4952633306393946,
+          "peakK": 295.38934090980274
+        },
+        "bufferedLining": {
+          "runId": "60eee8216e816a22",
+          "peakRh": 0.4877445207456702,
+          "peakK": 295.37430371379776
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "2c9447025f01b589",
+      "status": "completed",
+      "peakRh": 0.48950933367147653,
+      "peakK": 295.35904902350984,
+      "marginK": 11.100017547205084,
+      "riskS": null,
+      "before": {
+        "runId": "03ee1d6847f87bdb",
+        "peakRh": 0.5001203570330632,
+        "peakK": 295.6740852048846
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "b3e9085d996f1c16",
+      "status": "completed",
+      "peakRh": 0.49104742447198807,
+      "peakK": 295.39646345730483,
+      "marginK": 11.008365444286994,
+      "riskS": null,
+      "before": {
+        "runId": "84b4f12a09385099",
+        "peakRh": 0.49801294386937056,
+        "peakK": 295.69397063494495
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "c0c349a4481bc453",
+      "status": "completed",
+      "peakRh": 0.48844682499498115,
+      "peakK": 295.8411276935925,
+      "marginK": 11.136175045758023,
+      "riskS": null,
+      "before": {
+        "runId": "4be886172c40d914",
+        "peakRh": 0.49946946887418886,
+        "peakK": 296.2130860983793
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "59b6af214bba759e",
+      "status": "completed",
+      "peakRh": 0.49261276270902987,
+      "peakK": 295.1689774735399,
+      "marginK": 10.998894985746233,
+      "riskS": null,
+      "before": {
+        "runId": "dba3c611c67185d6",
+        "peakRh": 0.4990710485232178,
+        "peakK": 295.4454772231564
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "ddeccac9df2fb725",
+      "status": "completed",
+      "peakRh": 0.4852107448394092,
+      "peakK": 296.3878170008464,
+      "marginK": 11.126280447731574,
+      "riskS": null,
+      "before": {
+        "runId": "8196f069465e1319",
+        "peakRh": 0.4966583263473094,
+        "peakK": 296.8502012703751
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "2eb3760f480e55db",
+          "peakRh": 0.5012058817720869,
+          "peakK": 296.8502004317547
+        },
+        "thermalLining": {
+          "runId": "1d360614669e97bc",
+          "peakRh": 0.4897000352900852,
+          "peakK": 296.4073416978675
+        },
+        "bufferedLining": {
+          "runId": "4d1ac56030c3aa30",
+          "peakRh": 0.4841587244555797,
+          "peakK": 296.37953070764803
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "e5d8db4f1ae892b3",
+      "status": "completed",
+      "peakRh": 0.48561948888187584,
+      "peakK": 296.3588871345806,
+      "marginK": 11.257476915935342,
+      "riskS": null,
+      "before": {
+        "runId": "24fe25b924324f15",
+        "peakRh": 0.4984040733902487,
+        "peakK": 296.83552325301935
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "185bcfe4fa5863bc",
+      "status": "completed",
+      "peakRh": 0.4873506508587787,
+      "peakK": 296.4124502134501,
+      "marginK": 10.997818883871446,
+      "riskS": null,
+      "before": {
+        "runId": "c4188fe7842fc503",
+        "peakRh": 0.49515336667125687,
+        "peakK": 296.8640712471642
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "e83648cd551a0b3d",
+      "status": "completed",
+      "peakRh": 0.48434287047015284,
+      "peakK": 296.7510120376182,
+      "marginK": 11.140215011096075,
+      "riskS": null,
+      "before": {
+        "runId": "cd0bcba230845b32",
+        "peakRh": 0.4963969126396996,
+        "peakK": 297.270889792375
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "f4257460431a6e94",
+      "status": "completed",
+      "peakRh": 0.48794183256725915,
+      "peakK": 296.2722586253289,
+      "marginK": 11.10588597766116,
+      "riskS": null,
+      "before": {
+        "runId": "1563d2d064ae5e7c",
+        "peakRh": 0.49711464339756056,
+        "peakK": 296.71186755171107
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "5dd1e74032b94a88",
+      "status": "completed",
+      "peakRh": 0.49141620672960445,
+      "peakK": 295.38073202757806,
+      "marginK": 11.038523264460537,
+      "riskS": null,
+      "before": {
+        "runId": "4bb6a960fa95a90c",
+        "peakRh": 0.4993192623104002,
+        "peakK": 295.6841975638391
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "c3728096f2f97f2e",
+          "peakRh": 0.501820761236723,
+          "peakK": 295.6841976333815
+        },
+        "thermalLining": {
+          "runId": "565ff4d1870bc5c9",
+          "peakRh": 0.4954144464499241,
+          "peakK": 295.3893393022182
+        },
+        "bufferedLining": {
+          "runId": "7a1cf7f5daa0816d",
+          "peakRh": 0.48813255952736745,
+          "peakK": 295.3754252345594
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "e2c6b9d652a27996",
+      "status": "completed",
+      "peakRh": 0.4899495104312933,
+      "peakK": 295.3597781135153,
+      "marginK": 11.0869243166469,
+      "riskS": null,
+      "before": {
+        "runId": "2b8330b005ef5658",
+        "peakRh": 0.500556771056769,
+        "peakK": 295.67408349145643
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "217e38e11f9651c9",
+      "status": "completed",
+      "peakRh": 0.49132494928168585,
+      "peakK": 295.3977639736465,
+      "marginK": 11.008365444286994,
+      "riskS": null,
+      "before": {
+        "runId": "703f734ef94547c6",
+        "peakRh": 0.49806275412264783,
+        "peakK": 295.69396887984595
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "3829847cfe247350",
+      "status": "completed",
+      "peakRh": 0.4885968022181064,
+      "peakK": 295.84156111780464,
+      "marginK": 11.131533704053254,
+      "riskS": null,
+      "before": {
+        "runId": "cc24c6e79a748e07",
+        "peakRh": 0.4995373268417668,
+        "peakK": 296.2130856123081
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "46e396f5a3082371",
+      "status": "completed",
+      "peakRh": 0.49322117454607534,
+      "peakK": 295.17068925249595,
+      "marginK": 10.98113006875036,
+      "riskS": null,
+      "before": {
+        "runId": "7503e3a599fdcb89",
+        "peakRh": 0.49933134645623456,
+        "peakK": 295.44547479685815
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "3c02b3be4fab76f6",
+      "status": "completed",
+      "peakRh": 0.4847454306488121,
+      "peakK": 298.2709918488096,
+      "marginK": 11.069336168722998,
+      "riskS": null,
+      "before": {
+        "runId": "904e8889289f2e11",
+        "peakRh": 0.5007888674159222,
+        "peakK": 298.9964693230384
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "6e30c80d58e079d5",
+          "peakRh": 0.5051423673178193,
+          "peakK": 298.9964702298176
+        },
+        "thermalLining": {
+          "runId": "8eabf5bec4df158e",
+          "peakRh": 0.492352725415748,
+          "peakK": 298.30116682469475
+        },
+        "bufferedLining": {
+          "runId": "2549e112c3436122",
+          "peakRh": 0.4841898217666095,
+          "peakK": 298.2615850258767
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "163c931d79d341f5",
+      "status": "completed",
+      "peakRh": 0.4865994875745943,
+      "peakK": 298.2250333802557,
+      "marginK": 11.242135761928807,
+      "riskS": null,
+      "before": {
+        "runId": "10aadc2cc87ac16c",
+        "peakRh": 0.5063137431635858,
+        "peakK": 298.97284721531906
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "e8c8bf66cd54334a",
+      "status": "completed",
+      "peakRh": 0.48757840859321977,
+      "peakK": 298.3103603040945,
+      "marginK": 10.88309047789511,
+      "riskS": null,
+      "before": {
+        "runId": "129e56afba5c5837",
+        "peakRh": 0.4974069678600508,
+        "peakK": 299.0188168990189
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "adeda7e182e805f5",
+      "status": "completed",
+      "peakRh": 0.48443689809659357,
+      "peakK": 299.6501030512371,
+      "marginK": 11.052996967899844,
+      "riskS": null,
+      "before": {
+        "runId": "6b2b85f9af4d9ff9",
+        "peakRh": 0.5017498760395412,
+        "peakK": 300.57472755074144
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "371f6ad1e7f2016d",
+      "status": "completed",
+      "peakRh": 0.4879019099675992,
+      "peakK": 297.6234834422268,
+      "marginK": 11.06471145611124,
+      "riskS": null,
+      "before": {
+        "runId": "f02a35d9fbd233a1",
+        "peakRh": 0.5004188967086559,
+        "peakK": 298.25230848451054
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "92d379e9f3937eb2",
+      "status": "completed",
+      "peakRh": 0.4886501263688358,
+      "peakK": 296.00863310003245,
+      "marginK": 11.13100796252354,
+      "riskS": null,
+      "before": {
+        "runId": "42b1b93b3b562708",
+        "peakRh": 0.49956165214929443,
+        "peakK": 296.60272137355673
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "53d17a27ac20d80c",
+          "peakRh": 0.5017233362125434,
+          "peakK": 296.60273195897264
+        },
+        "thermalLining": {
+          "runId": "b9d22625bff3baf2",
+          "peakRh": 0.49476801606877385,
+          "peakK": 296.02466607689115
+        },
+        "bufferedLining": {
+          "runId": "6a1dfac9db48bd12",
+          "peakRh": 0.4861473711895553,
+          "peakK": 296.0076898022432
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "7bef73a54d4f0aca",
+      "status": "completed",
+      "peakRh": 0.4877289381667781,
+      "peakK": 295.97613538924463,
+      "marginK": 11.164458579316317,
+      "riskS": null,
+      "before": {
+        "runId": "03b42db9e910bc66",
+        "peakRh": 0.5015747427509227,
+        "peakK": 296.5776029563667
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "4ca356dff1c98f10",
+      "status": "completed",
+      "peakRh": 0.4885699456613176,
+      "peakK": 296.03850312274386,
+      "marginK": 11.008365444286994,
+      "riskS": null,
+      "before": {
+        "runId": "2eb2a2fd65b0c11a",
+        "peakRh": 0.4979442144763609,
+        "peakK": 296.62718585815924
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "1d1516c188ed1e9e",
+      "status": "completed",
+      "peakRh": 0.4864116747531706,
+      "peakK": 296.3403294923568,
+      "marginK": 11.139408866320991,
+      "riskS": null,
+      "before": {
+        "runId": "163ef0c894fad897",
+        "peakRh": 0.499754777115242,
+        "peakK": 296.9778143328113
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "ded42ec4806a19bb",
+      "status": "completed",
+      "peakRh": 0.4900585084486235,
+      "peakK": 295.8774386385989,
+      "marginK": 11.08679067277967,
+      "riskS": null,
+      "before": {
+        "runId": "e6f042fd418dd85e",
+        "peakRh": 0.4995874640595746,
+        "peakK": 296.4472596217442
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "e6be8352c908ac76",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "50bf4ca08fd2639c",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "f5dd6829a0323571",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "5c95e6c4acbee610",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "3e6a77de5e2e58aa",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "7d54b47746faf050",
+      "status": "completed",
+      "peakRh": 0.48859728698862387,
+      "peakK": 295.6192247012299,
+      "marginK": 11.113231987058668,
+      "riskS": null,
+      "before": {
+        "runId": "fe9977e50ab5df3e",
+        "peakRh": 0.4994509813740488,
+        "peakK": 295.978395034968
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "cea39aaf8a58ee00",
+          "peakRh": 0.5009589978715189,
+          "peakK": 295.9783942679603
+        },
+        "thermalLining": {
+          "runId": "025ab02a131cb1c9",
+          "peakRh": 0.49477519807976167,
+          "peakK": 295.6337725635989
+        },
+        "bufferedLining": {
+          "runId": "a4dbe5a82c5bc217",
+          "peakRh": 0.4866090198886108,
+          "peakK": 295.61607373965364
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "f1dd7bcfa391c468",
+      "status": "completed",
+      "peakRh": 0.4876467095313786,
+      "peakK": 295.5975245450759,
+      "marginK": 11.165935142738988,
+      "riskS": null,
+      "before": {
+        "runId": "cfa2288fa9649348",
+        "peakRh": 0.5008365832897387,
+        "peakK": 295.965893398096
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "7465ac496ba63452",
+      "status": "completed",
+      "peakRh": 0.4885137627048064,
+      "peakK": 295.6372820709889,
+      "marginK": 10.978880787598655,
+      "riskS": null,
+      "before": {
+        "runId": "8cee61b1380973c6",
+        "peakRh": 0.4981400531477905,
+        "peakK": 295.99046455515577
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "fdc1bdff82cb8e0c",
+      "status": "completed",
+      "peakRh": 0.48640677036526314,
+      "peakK": 295.7945906020849,
+      "marginK": 11.133940921849842,
+      "riskS": null,
+      "before": {
+        "runId": "b00794823377f025",
+        "peakRh": 0.4995354912716164,
+        "peakK": 296.1858755931505
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "0b1d104c7af5a15b",
+      "status": "completed",
+      "peakRh": 0.490428140644277,
+      "peakK": 295.44530496148826,
+      "marginK": 11.072516000376709,
+      "riskS": null,
+      "before": {
+        "runId": "b510aac02c3e7c77",
+        "peakRh": 0.4994303723557036,
+        "peakK": 295.7791946216571
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "5c3dd782119a2426",
+      "status": "completed",
+      "peakRh": 0.48449984701400334,
+      "peakK": 297.05642121019304,
+      "marginK": 11.110586109729468,
+      "riskS": null,
+      "before": {
+        "runId": "ada0c9bc90d5fab4",
+        "peakRh": 0.4961407887460381,
+        "peakK": 297.6317954760137
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "3e2ef48afebcae56",
+          "peakRh": 0.49880627059391414,
+          "peakK": 297.6317941826298
+        },
+        "thermalLining": {
+          "runId": "aba276e79c5d04f3",
+          "peakRh": 0.48731238861684345,
+          "peakK": 297.08750431302553
+        },
+        "bufferedLining": {
+          "runId": "59214ff9fdbb6199",
+          "peakRh": 0.4841597131293035,
+          "peakK": 297.05179430442723
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "60f1e7aad30d1a2e",
+      "status": "completed",
+      "peakRh": 0.4818423535921091,
+      "peakK": 297.0244721452975,
+      "marginK": 11.256608874285178,
+      "riskS": null,
+      "before": {
+        "runId": "8f3d286a56df5c8e",
+        "peakRh": 0.49872764975428807,
+        "peakK": 297.61343151719126
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "6434b3188d463760",
+      "status": "completed",
+      "peakRh": 0.4876933117529813,
+      "peakK": 297.08424568780583,
+      "marginK": 10.972168268767803,
+      "riskS": null,
+      "before": {
+        "runId": "1601437068addcac",
+        "peakRh": 0.4941811238225504,
+        "peakK": 297.64925480336467
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "c3e4471ab303985a",
+      "status": "completed",
+      "peakRh": 0.4840022281178424,
+      "peakK": 297.1394061807373,
+      "marginK": 11.143541577468682,
+      "riskS": null,
+      "before": {
+        "runId": "bf610ccf2f32ff67",
+        "peakRh": 0.4951725457323973,
+        "peakK": 297.7377164320486
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "abe5f7652cc7a895",
+      "status": "completed",
+      "peakRh": 0.4849846129570875,
+      "peakK": 296.9624929693099,
+      "marginK": 11.086741326881906,
+      "riskS": null,
+      "before": {
+        "runId": "8d158ec1b170fb79",
+        "peakRh": 0.4969806532413221,
+        "peakK": 297.5162767136066
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "79a4d647e9d73adb",
+      "status": "completed",
+      "peakRh": 0.4892246803185492,
+      "peakK": 295.62094373794,
+      "marginK": 11.113231987058668,
+      "riskS": null,
+      "before": {
+        "runId": "384207f9e515f691",
+        "peakRh": 0.49972221768166075,
+        "peakK": 295.97839208413575
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "b9a05b0f68527dab",
+          "peakRh": 0.5012345039467819,
+          "peakK": 295.97839222231755
+        },
+        "thermalLining": {
+          "runId": "7440ca4eec242ad6",
+          "peakRh": 0.4950171315555134,
+          "peakK": 295.63376990722156
+        },
+        "bufferedLining": {
+          "runId": "658b0ef06bd9378c",
+          "peakRh": 0.48723219546323054,
+          "peakK": 295.61779375733573
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "4246fcaf85e95573",
+      "status": "completed",
+      "peakRh": 0.4883467831789789,
+      "peakK": 295.5986558498944,
+      "marginK": 11.14508161345401,
+      "riskS": null,
+      "before": {
+        "runId": "8378616f7c297353",
+        "peakRh": 0.501530565835952,
+        "peakK": 295.9658904704918
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "5837278dc4a8fc7d",
+      "status": "completed",
+      "peakRh": 0.48895806650907436,
+      "peakK": 295.63927049379646,
+      "marginK": 10.972868331713244,
+      "riskS": null,
+      "before": {
+        "runId": "099496c5f0675819",
+        "peakRh": 0.49821868463091334,
+        "peakK": 295.9904615801649
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "1dcc7b5fd4502f9f",
+      "status": "completed",
+      "peakRh": 0.4866680095367114,
+      "peakK": 295.7953010637349,
+      "marginK": 11.133940921849842,
+      "riskS": null,
+      "before": {
+        "runId": "5b0083566eeb299a",
+        "peakRh": 0.49964929106735617,
+        "peakK": 296.18587458196697
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "2da58814708711d8",
+      "status": "completed",
+      "peakRh": 0.49132572217318243,
+      "peakK": 295.44778624373214,
+      "marginK": 11.046206651027092,
+      "riskS": null,
+      "before": {
+        "runId": "a09060d8aa6506ec",
+        "peakRh": 0.49981568835877077,
+        "peakK": 295.77919077316557
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "b484437635e4bc3e",
+      "status": "completed",
+      "peakRh": 0.4853880541706126,
+      "peakK": 298.53204285414995,
+      "marginK": 11.005503644451665,
+      "riskS": null,
+      "before": {
+        "runId": "3c32c544504c4748",
+        "peakRh": 0.5008809865323471,
+        "peakK": 299.32744522698835
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "abdeaf020f027eb2",
+          "peakRh": 0.5034046145524952,
+          "peakK": 299.3274568848201
+        },
+        "thermalLining": {
+          "runId": "3c572f2bb696dca3",
+          "peakRh": 0.4911851105576297,
+          "peakK": 298.56834695107375
+        },
+        "bufferedLining": {
+          "runId": "77299c3679f0cd16",
+          "peakRh": 0.48500870319290357,
+          "peakK": 298.5263479303291
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "d46109cb514b84b7",
+      "status": "completed",
+      "peakRh": 0.48356398744013923,
+      "peakK": 298.4847863951562,
+      "marginK": 11.222576303773053,
+      "riskS": null,
+      "before": {
+        "runId": "890e560022e1e5d8",
+        "peakRh": 0.5070773845036113,
+        "peakK": 299.30131235627334
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "6b54459b11d6ef0b",
+      "status": "completed",
+      "peakRh": 0.49000529610604004,
+      "peakK": 298.5728474260217,
+      "marginK": 10.787689084720967,
+      "riskS": null,
+      "before": {
+        "runId": "d008a8e30986592f",
+        "peakRh": 0.4971951679492594,
+        "peakK": 299.3522861944416
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "d4d3ca5582204f31",
+      "status": "completed",
+      "peakRh": 0.485469866294639,
+      "peakK": 299.0482891094805,
+      "marginK": 10.992386852214224,
+      "riskS": null,
+      "before": {
+        "runId": "16dcdc3b17a64e03",
+        "peakRh": 0.5011178512430332,
+        "peakK": 299.93741338759764
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "48a5514e0c23513e",
+      "status": "completed",
+      "peakRh": 0.4854911226222563,
+      "peakK": 298.02856676995833,
+      "marginK": 11.0103150834708,
+      "riskS": null,
+      "before": {
+        "runId": "233f12a73385419f",
+        "peakRh": 0.5006880480061083,
+        "peakK": 298.7376837480065
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "2bafb4f0929a6e8b",
+      "status": "completed",
+      "peakRh": 0.48712201479047135,
+      "peakK": 295.9695179303615,
+      "marginK": 11.113231987058668,
+      "riskS": null,
+      "before": {
+        "runId": "100faef3f011a3b8",
+        "peakRh": 0.49956595803255893,
+        "peakK": 296.440164518294
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "598d3a2eb8356341",
+          "peakRh": 0.5008948938469594,
+          "peakK": 296.44016764589423
+        },
+        "thermalLining": {
+          "runId": "f3ced9a9e16e743a",
+          "peakRh": 0.4943055465211663,
+          "peakK": 295.9887423071773
+        },
+        "bufferedLining": {
+          "runId": "c5b96120c4af3a7f",
+          "peakRh": 0.4855922023152096,
+          "peakK": 295.96821555626866
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "1bcd06879797132c",
+      "status": "completed",
+      "peakRh": 0.4865658934824191,
+      "peakK": 295.9441810172294,
+      "marginK": 11.206045079986552,
+      "riskS": null,
+      "before": {
+        "runId": "3c421097c9456220",
+        "peakRh": 0.5015096833558271,
+        "peakK": 296.42258420869706
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "725d8db458b6dcff",
+      "status": "completed",
+      "peakRh": 0.4880113860609665,
+      "peakK": 295.9910736076084,
+      "marginK": 10.978880787598655,
+      "riskS": null,
+      "before": {
+        "runId": "1aad60c1a17f985a",
+        "peakRh": 0.49800110444118345,
+        "peakK": 296.45715877165605
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "1691cfe534fd793a",
+      "status": "completed",
+      "peakRh": 0.4856118027986861,
+      "peakK": 295.9770779035806,
+      "marginK": 11.133940921849842,
+      "riskS": null,
+      "before": {
+        "runId": "303ace7a5d438b31",
+        "peakRh": 0.4995597732889146,
+        "peakK": 296.42310188814463
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "2bbc0874292f175b",
+      "status": "completed",
+      "peakRh": 0.4885628370259685,
+      "peakK": 295.90804431772773,
+      "marginK": 11.098026021660985,
+      "riskS": null,
+      "before": {
+        "runId": "f82cffe081301503",
+        "peakRh": 0.4996497933493435,
+        "peakK": 296.39278724828193
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "910178a10b5530d9",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "39eb6c6e5ca87e0a",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "3ecad2ee02a3404e",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "87f93cd2f579179a",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "0f421935c7f38d11",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0
+    }
+  ]
+}

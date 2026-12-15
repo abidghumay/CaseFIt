@@ -301,8 +301,10 @@ export function Study({ open }: { open: boolean }) {
       } else setProgress(data.done / data.total);
     };
     worker.onerror = () => fail('The calculation stopped. Try again.');
+    const deadline = window.setTimeout(() => fail('Study timed out. Try again.'), 90000);
     worker.postMessage(open);
     return () => {
+      window.clearTimeout(deadline);
       worker.terminate();
       if (url) URL.revokeObjectURL(url);
     };

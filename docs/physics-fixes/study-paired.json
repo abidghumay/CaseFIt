@@ -1,0 +1,3975 @@
+{
+  "previous": "0.3.0-multizone.2",
+  "current": "0.3.0-multizone.4",
+  "paired": 120,
+  "matched": 100,
+  "risk": 20,
+  "maxResidualKgS": 5.458338295238896e-11,
+  "referenceStepComparison": {
+    "maxChangeRh": 7.450096207728407e-7,
+    "maxChangeK": 0.00002489534267624549,
+    "maxMarginChangeK": 0.000021052003717159096
+  },
+  "rows": [
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "c618906bc616ef3b",
+      "status": "completed",
+      "peakRh": 0.4931955046394273,
+      "peakK": 295.6183752123636,
+      "marginK": 10.998956125119037,
+      "riskS": null,
+      "luxHours": 1379.870119243489,
+      "accepted": 1637,
+      "rejected": 14,
+      "previous": {
+        "runId": "2e73bb44b0bf4f7f",
+        "status": "completed",
+        "peakRh": 0.4944389678776741,
+        "peakK": 295.5625764865984,
+        "marginK": 10.94739789601823,
+        "riskS": null,
+        "luxHours": 1406.599495569888,
+        "accepted": 1654,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "0ec344ed3d38085d",
+        "peakRh": 0.5004749574644841,
+        "peakK": 295.9563775181097
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "c8ca23db494718db",
+          "peakRh": 0.5035247225456755,
+          "peakK": 295.9563767505017
+        },
+        "thermalLining": {
+          "runId": "e7cabe009a053804",
+          "peakRh": 0.49652035554037316,
+          "peakK": 295.6261081141737
+        },
+        "bufferedLining": {
+          "runId": "4202b5e6397bc69a",
+          "peakRh": 0.4897355642214832,
+          "peakK": 295.61244240916244
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "40eb3b1e94d64e52",
+      "status": "completed",
+      "peakRh": 0.4921929322203696,
+      "peakK": 295.5948958385897,
+      "marginK": 11.031717428499576,
+      "riskS": null,
+      "luxHours": 1379.8701192435017,
+      "accepted": 1637,
+      "rejected": 15,
+      "previous": {
+        "runId": "03d1cbcf07a382e4",
+        "status": "completed",
+        "peakRh": 0.4924934315410771,
+        "peakK": 295.5396746782873,
+        "marginK": 11.008078164599453,
+        "riskS": null,
+        "luxHours": 1406.5994955698889,
+        "accepted": 1655,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "7eff02546e853f18",
+        "peakRh": 0.50330744633316,
+        "peakK": 295.9444809581041
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "12bd347018836f9c",
+      "status": "completed",
+      "peakRh": 0.4924542916207994,
+      "peakK": 295.63707431918766,
+      "marginK": 10.840060876532675,
+      "riskS": null,
+      "luxHours": 1379.8701192435005,
+      "accepted": 1637,
+      "rejected": 14,
+      "previous": {
+        "runId": "f2cab2ec8b52220b",
+        "status": "completed",
+        "peakRh": 0.49455640270386775,
+        "peakK": 295.5807767309091,
+        "marginK": 10.848596860356963,
+        "riskS": null,
+        "luxHours": 1406.5994955698866,
+        "accepted": 1650,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "18ac61d23810b48e",
+        "peakRh": 0.4985816316940382,
+        "peakK": 295.96784523007904
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "c907d4a38bb909c3",
+      "status": "completed",
+      "peakRh": 0.48935772617275936,
+      "peakK": 296.07883454035135,
+      "marginK": 11.081833185425523,
+      "riskS": null,
+      "luxHours": 1379.870119243493,
+      "accepted": 1544,
+      "rejected": 12,
+      "previous": {
+        "runId": "26e6b4d0dae78523",
+        "status": "completed",
+        "peakRh": 0.48997884106301626,
+        "peakK": 295.98099985622224,
+        "marginK": 11.086223599878053,
+        "riskS": null,
+        "luxHours": 1406.5994955698873,
+        "accepted": 1595,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "586b93054eb8b371",
+        "peakRh": 0.5002260727719402,
+        "peakK": 296.4859077543647
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "6249c0f36b6cbbe7",
+      "status": "completed",
+      "peakRh": 0.49547370442376654,
+      "peakK": 295.4303068337943,
+      "marginK": 10.92499987103588,
+      "riskS": null,
+      "luxHours": 1379.8701192435165,
+      "accepted": 2006,
+      "rejected": 14,
+      "previous": {
+        "runId": "436198e24f9b7749",
+        "status": "completed",
+        "peakRh": 0.4972414040483006,
+        "peakK": 295.3915070572513,
+        "marginK": 10.857695805176661,
+        "riskS": null,
+        "luxHours": 1406.5994955698939,
+        "accepted": 1709,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "14f779e00c704e5c",
+        "peakRh": 0.5008480684968905,
+        "peakK": 295.7497882864007
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "4c13abd4e5da28db",
+      "status": "completed",
+      "peakRh": 0.4878285501055429,
+      "peakK": 296.94239579314313,
+      "marginK": 11.007537179345036,
+      "riskS": null,
+      "luxHours": 1379.870119243489,
+      "accepted": 1626,
+      "rejected": 13,
+      "previous": {
+        "runId": "f262b2ed866a3831",
+        "status": "completed",
+        "peakRh": 0.4892389790667687,
+        "peakK": 296.8549077418153,
+        "marginK": 11.014014721062495,
+        "riskS": null,
+        "luxHours": 1406.599495569887,
+        "accepted": 1674,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "3322a53261d29711",
+        "peakRh": 0.4998836620703404,
+        "peakK": 297.4782277854314
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "f92607842e417afb",
+          "peakRh": 0.5049532355322403,
+          "peakK": 297.4782277815596
+        },
+        "thermalLining": {
+          "runId": "ef5c3f8ff69142b0",
+          "peakRh": 0.491324994380584,
+          "peakK": 296.9626326176819
+        },
+        "bufferedLining": {
+          "runId": "1be579c1a1714672",
+          "peakRh": 0.48692124300787387,
+          "peakK": 296.9322346490316
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "4c303e0931643e5a",
+      "status": "completed",
+      "peakRh": 0.4891258775680854,
+      "peakK": 296.9079473479392,
+      "marginK": 11.204622600586504,
+      "riskS": null,
+      "luxHours": 1379.8701192435026,
+      "accepted": 1626,
+      "rejected": 14,
+      "previous": {
+        "runId": "7599b7aa05c33982",
+        "status": "completed",
+        "peakRh": 0.4895328292270694,
+        "peakK": 296.82135744192067,
+        "marginK": 11.17999089926343,
+        "riskS": null,
+        "luxHours": 1406.599495569886,
+        "accepted": 1673,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "2adf128b34d26a3c",
+        "peakRh": 0.5041700213892163,
+        "peakK": 297.46137072856556
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "b4242a3f12e085f8",
+      "status": "completed",
+      "peakRh": 0.49184124257482814,
+      "peakK": 296.9711873537271,
+      "marginK": 10.818667206946884,
+      "riskS": null,
+      "luxHours": 1379.8701192435008,
+      "accepted": 1626,
+      "rejected": 13,
+      "previous": {
+        "runId": "7db18d05a6915c05",
+        "status": "completed",
+        "peakRh": 0.49169538086640885,
+        "peakK": 296.8829662422027,
+        "marginK": 10.830107336293452,
+        "riskS": null,
+        "luxHours": 1406.5994955698864,
+        "accepted": 1667,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "950a227590cf414e",
+        "peakRh": 0.4966217710108982,
+        "peakK": 297.49443965404606
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "885aeddc0f03ce53",
+      "status": "completed",
+      "peakRh": 0.4857683020217215,
+      "peakK": 297.17338986389416,
+      "marginK": 11.080958908227274,
+      "riskS": null,
+      "luxHours": 1379.870119243492,
+      "accepted": 1550,
+      "rejected": 13,
+      "previous": {
+        "runId": "6100bb1100c9d74d",
+        "status": "completed",
+        "peakRh": 0.48571661472070893,
+        "peakK": 297.03633521828414,
+        "marginK": 11.085929247322724,
+        "riskS": null,
+        "luxHours": 1406.5994955698861,
+        "accepted": 1616,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "5c238d5a56c3571d",
+        "peakRh": 0.4981378841915278,
+        "peakK": 297.75737766889296
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "fa126feca549615f",
+      "status": "completed",
+      "peakRh": 0.4916994692651567,
+      "peakK": 296.9467309925722,
+      "marginK": 10.945995857101366,
+      "riskS": null,
+      "luxHours": 1379.8701192435155,
+      "accepted": 1995,
+      "rejected": 15,
+      "previous": {
+        "runId": "2c62052fe59bfe73",
+        "status": "completed",
+        "peakRh": 0.49351830929053514,
+        "peakK": 296.8808486328777,
+        "marginK": 10.953037985445974,
+        "riskS": null,
+        "luxHours": 1406.599495569896,
+        "accepted": 1748,
+        "rejected": 20
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "6b74d46f25fdd3b8",
+        "peakRh": 0.5012877423972173,
+        "peakK": 297.47780962406523
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "d4a0bfd39682d628",
+      "status": "completed",
+      "peakRh": 0.49482456502428845,
+      "peakK": 295.6233599021428,
+      "marginK": 10.949057117829739,
+      "riskS": null,
+      "luxHours": 1379.8701192434887,
+      "accepted": 1670,
+      "rejected": 15,
+      "previous": {
+        "runId": "8009681cb9be39f4",
+        "status": "completed",
+        "peakRh": 0.4960466070997088,
+        "peakK": 295.5675102048184,
+        "marginK": 10.898254454617813,
+        "riskS": null,
+        "luxHours": 1406.5994955698893,
+        "accepted": 1693,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "fac706990f8d6186",
+        "peakRh": 0.5013786423082217,
+        "peakK": 295.95637678229355
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "d46dbd4302d74148",
+          "peakRh": 0.5049083786057353,
+          "peakK": 295.9563763666706
+        },
+        "thermalLining": {
+          "runId": "44f79acc6a806023",
+          "peakRh": 0.4971771467058757,
+          "peakK": 295.62610813980933
+        },
+        "bufferedLining": {
+          "runId": "92fccdc67d9ba95d",
+          "peakRh": 0.4913654120699132,
+          "peakK": 295.6174315996713
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "4a2cca0e2233db05",
+      "status": "completed",
+      "peakRh": 0.4939935365548712,
+      "peakK": 295.5980231712825,
+      "marginK": 10.977055609098954,
+      "riskS": null,
+      "luxHours": 1379.8701192435012,
+      "accepted": 1669,
+      "rejected": 16,
+      "previous": {
+        "runId": "ad9bccaf89baf0f7",
+        "status": "completed",
+        "peakRh": 0.49426791328764963,
+        "peakK": 295.5427660244349,
+        "marginK": 10.954229514622625,
+        "riskS": null,
+        "luxHours": 1406.5994955698895,
+        "accepted": 1698,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "005f649068a969b7",
+        "peakRh": 0.5052102232951846,
+        "peakK": 295.94448134316826
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "85b9e5fc7587730b",
+      "status": "completed",
+      "peakRh": 0.493659246065877,
+      "peakK": 295.6431153587584,
+      "marginK": 10.798612762031325,
+      "riskS": null,
+      "luxHours": 1379.8701192435003,
+      "accepted": 1666,
+      "rejected": 15,
+      "previous": {
+        "runId": "6ef08534f8eb2468",
+        "status": "completed",
+        "peakRh": 0.49574701879629646,
+        "peakK": 295.58676605861194,
+        "marginK": 10.810359154995467,
+        "riskS": null,
+        "luxHours": 1406.5994955698873,
+        "accepted": 1693,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "436adb228fe45df1",
+        "peakRh": 0.49877524805192425,
+        "peakK": 295.96784354633456
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "e82d93dbf40229c0",
+      "status": "completed",
+      "peakRh": 0.4901180247014756,
+      "peakK": 296.0811451803272,
+      "marginK": 11.081833185425523,
+      "riskS": null,
+      "luxHours": 1379.8701192434924,
+      "accepted": 1568,
+      "rejected": 13,
+      "previous": {
+        "runId": "68caa4e83782a280",
+        "status": "completed",
+        "peakRh": 0.49072437171597083,
+        "peakK": 295.9832745984065,
+        "marginK": 11.068983599751391,
+        "riskS": null,
+        "luxHours": 1406.5994955698918,
+        "accepted": 1614,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c8562fc130b6ecea",
+        "peakRh": 0.5005403984719237,
+        "peakK": 296.4859077841881
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "200704eb0baeef44",
+      "status": "completed",
+      "peakRh": 0.4977336486314429,
+      "peakK": 295.43724318171985,
+      "marginK": 10.856096411256203,
+      "riskS": null,
+      "luxHours": 1379.8701192435153,
+      "accepted": 2022,
+      "rejected": 15,
+      "previous": {
+        "runId": "01dd01b6db444856",
+        "status": "completed",
+        "peakRh": 0.49947953358226843,
+        "peakK": 295.39839679172593,
+        "marginK": 10.789653827532845,
+        "riskS": null,
+        "luxHours": 1406.5994955698905,
+        "accepted": 1768,
+        "rejected": 19
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "5ea5f4acb59975cb",
+        "peakRh": 0.5024417654577213,
+        "peakK": 295.7497900367881
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "8956a47190972926",
+      "status": "completed",
+      "peakRh": 0.4876672611880889,
+      "peakK": 298.585589735516,
+      "marginK": 10.955526709200115,
+      "riskS": null,
+      "luxHours": 1379.8701192434892,
+      "accepted": 1642,
+      "rejected": 15,
+      "previous": {
+        "runId": "6c923e3e5dec766e",
+        "status": "completed",
+        "peakRh": 0.488314576011226,
+        "peakK": 298.46286839420367,
+        "marginK": 10.962270459772242,
+        "riskS": null,
+        "luxHours": 1406.5994955698857,
+        "accepted": 1722,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "9d01dd4e9ed832b5",
+        "peakRh": 0.5028144674507853,
+        "peakK": 299.3524012276556
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "1e7b338b45d61cdc",
+          "peakRh": 0.5078767975355274,
+          "peakK": 299.35240121640686
+        },
+        "thermalLining": {
+          "runId": "761e4de876b692b7",
+          "peakRh": 0.4940808372388732,
+          "peakK": 298.61595111282674
+        },
+        "bufferedLining": {
+          "runId": "1659c7ad2998d8da",
+          "peakRh": 0.4869571581104143,
+          "peakK": 298.5757696477719
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "6238733163abe4c6",
+      "status": "completed",
+      "peakRh": 0.48949669922909195,
+      "peakK": 298.5366641334243,
+      "marginK": 11.17809711176045,
+      "riskS": null,
+      "luxHours": 1379.8701192435014,
+      "accepted": 1642,
+      "rejected": 16,
+      "previous": {
+        "runId": "bd8e94be3f327f1e",
+        "status": "completed",
+        "peakRh": 0.4898515803977499,
+        "peakK": 298.4152286624022,
+        "marginK": 11.150163433179557,
+        "riskS": null,
+        "luxHours": 1406.5994955698877,
+        "accepted": 1720,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c83031e8455c3c3f",
+        "peakRh": 0.5104473317448321,
+        "peakK": 299.32761215679307
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "fba5a4f94ec3f70a",
+      "status": "completed",
+      "peakRh": 0.49201343257904195,
+      "peakK": 298.62700850207716,
+      "marginK": 10.715117305838419,
+      "riskS": null,
+      "luxHours": 1379.870119243501,
+      "accepted": 1642,
+      "rejected": 15,
+      "previous": {
+        "runId": "dec16b7088431618",
+        "status": "completed",
+        "peakRh": 0.49187907552081633,
+        "peakK": 298.50312822171946,
+        "marginK": 10.727658587584017,
+        "riskS": null,
+        "luxHours": 1406.5994955698868,
+        "accepted": 1716,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "877483c2bd808ced",
+        "peakRh": 0.4984340832515931,
+        "peakK": 299.37584767356805
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "75abfcf4531791e3",
+      "status": "completed",
+      "peakRh": 0.48587770277120645,
+      "peakK": 300.11161632934414,
+      "marginK": 10.988690220027024,
+      "riskS": null,
+      "luxHours": 1379.8701192434924,
+      "accepted": 1566,
+      "rejected": 11,
+      "previous": {
+        "runId": "7ac789027ad0db0e",
+        "status": "completed",
+        "peakRh": 0.48582322818205137,
+        "peakK": 299.88259364425153,
+        "marginK": 10.996929427283305,
+        "riskS": null,
+        "luxHours": 1406.5994955698873,
+        "accepted": 1642,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "3efd6192565d81d9",
+        "peakRh": 0.5028392346974457,
+        "peakK": 301.1117874597508
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "7a0e83b38bb1b4e8",
+      "status": "completed",
+      "peakRh": 0.49103352775776943,
+      "peakK": 297.89129426955225,
+      "marginK": 10.916076114361317,
+      "riskS": null,
+      "luxHours": 1379.8701192435158,
+      "accepted": 2014,
+      "rejected": 15,
+      "previous": {
+        "runId": "329ef16ab896dd92",
+        "status": "completed",
+        "peakRh": 0.49287125675458626,
+        "peakK": 297.8096257364268,
+        "marginK": 10.92216018260791,
+        "riskS": null,
+        "luxHours": 1406.599495569894,
+        "accepted": 1786,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "16666e8f25b7b3e8",
+        "peakRh": 0.503020665167042,
+        "peakK": 298.54685675975935
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "c8e6369dca0f4e7d",
+      "status": "completed",
+      "peakRh": 0.491482683349011,
+      "peakK": 296.33860778838465,
+      "marginK": 11.017621955578306,
+      "riskS": null,
+      "luxHours": 1379.87011924349,
+      "accepted": 1658,
+      "rejected": 15,
+      "previous": {
+        "runId": "55efc2a33f1bb10c",
+        "status": "completed",
+        "peakRh": 0.49271030483607087,
+        "peakK": 296.2964914843571,
+        "marginK": 11.0114711363359,
+        "riskS": null,
+        "luxHours": 1406.5994955698907,
+        "accepted": 1705,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "8a21eb326af7630e",
+        "peakRh": 0.5015427872566933,
+        "peakK": 296.9982973838986
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "d90aff03dc9fd79b",
+          "peakRh": 0.5042060477283191,
+          "peakK": 296.9982985935014
+        },
+        "thermalLining": {
+          "runId": "77ed4473e5a8a9c7",
+          "peakRh": 0.4964623466401337,
+          "peakK": 296.34722255052594
+        },
+        "bufferedLining": {
+          "runId": "7019c6dbf212429b",
+          "peakRh": 0.488967275908347,
+          "peakK": 296.3376415451831
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "04c40589cd9d37ad",
+      "status": "completed",
+      "peakRh": 0.49125081026581446,
+      "peakK": 296.2970298312323,
+      "marginK": 11.072568854016936,
+      "riskS": null,
+      "luxHours": 1379.870119243501,
+      "accepted": 1658,
+      "rejected": 16,
+      "previous": {
+        "runId": "7eb685eaf4a29061",
+        "status": "completed",
+        "peakRh": 0.4915362984047793,
+        "peakK": 296.25489695845647,
+        "marginK": 11.04935073866909,
+        "riskS": null,
+        "luxHours": 1406.5994955698905,
+        "accepted": 1729,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "2ce9f1d3cdd58263",
+        "peakRh": 0.5061268425666883,
+        "peakK": 296.97005489576065
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "6b03f1e70efa9d97",
+      "status": "completed",
+      "peakRh": 0.49188551940673475,
+      "peakK": 296.37548612745513,
+      "marginK": 10.840060876532675,
+      "riskS": null,
+      "luxHours": 1379.870119243501,
+      "accepted": 1658,
+      "rejected": 15,
+      "previous": {
+        "runId": "1b4a653b21372224",
+        "status": "completed",
+        "peakRh": 0.49246268952089844,
+        "peakK": 296.33331098116173,
+        "marginK": 10.848596860356963,
+        "riskS": null,
+        "luxHours": 1406.5994955698911,
+        "accepted": 1705,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "239740159b41cc69",
+        "peakRh": 0.49868597376620366,
+        "peakK": 297.0257365166198
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "35e596719c4581e9",
+      "status": "completed",
+      "peakRh": 0.4876842712581508,
+      "peakK": 296.6204193986209,
+      "marginK": 11.081833185425523,
+      "riskS": null,
+      "luxHours": 1379.870119243493,
+      "accepted": 1559,
+      "rejected": 15,
+      "previous": {
+        "runId": "95c9af17b8e05fa4",
+        "status": "completed",
+        "peakRh": 0.48828034030123896,
+        "peakK": 296.54005058686533,
+        "marginK": 11.086223599878053,
+        "riskS": null,
+        "luxHours": 1406.5994955698945,
+        "accepted": 1622,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "8efe45630aec07d3",
+        "peakRh": 0.5007861807843472,
+        "peakK": 297.3139027848603
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "d9327edb313fd52b",
+      "status": "completed",
+      "peakRh": 0.4937143872629638,
+      "peakK": 296.26003982733755,
+      "marginK": 10.964390189160042,
+      "riskS": null,
+      "luxHours": 1379.8701192435174,
+      "accepted": 2023,
+      "rejected": 15,
+      "previous": {
+        "runId": "90feef0a8a9ad05d",
+        "status": "completed",
+        "peakRh": 0.49547362872065775,
+        "peakK": 296.2299027037365,
+        "marginK": 10.923860834814263,
+        "riskS": null,
+        "luxHours": 1406.599495569898,
+        "accepted": 1773,
+        "rejected": 21
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "da0223cd3aaf85f5",
+        "peakRh": 0.5023327783418329,
+        "peakK": 296.9019777581221
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "f3886fbea6ed4cf9",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192434903,
+      "accepted": 1632,
+      "rejected": 13,
+      "previous": {
+        "runId": "c93bdfe5c7232045",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698873,
+        "accepted": 1647,
+        "rejected": 14
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "502402f14050c1f6",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192435021,
+      "accepted": 1632,
+      "rejected": 14,
+      "previous": {
+        "runId": "fd09be05255e5d45",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698882,
+        "accepted": 1644,
+        "rejected": 15
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "430935fcd86f9203",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.870119243499,
+      "accepted": 1632,
+      "rejected": 13,
+      "previous": {
+        "runId": "c530e930cccf3200",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698884,
+        "accepted": 1640,
+        "rejected": 15
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "9653150fb48f1e20",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.870119243492,
+      "accepted": 1548,
+      "rejected": 12,
+      "previous": {
+        "runId": "befd7cb82667af9c",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.599495569888,
+        "accepted": 1605,
+        "rejected": 12
+      }
+    },
+    {
+      "open": true,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "0ac4814428610bdb",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.870119243514,
+      "accepted": 2006,
+      "rejected": 14,
+      "previous": {
+        "runId": "5485e9493b82c74d",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698943,
+        "accepted": 1705,
+        "rejected": 18
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "6fb90b38ba56060c",
+      "status": "completed",
+      "peakRh": 0.4906968995362032,
+      "peakK": 296.0233200414833,
+      "marginK": 10.963071534400626,
+      "riskS": null,
+      "luxHours": 769.5191376848962,
+      "accepted": 1616,
+      "rejected": 13,
+      "previous": {
+        "runId": "f90d54a06a00e1e7",
+        "status": "completed",
+        "peakRh": 0.49273543333662856,
+        "peakK": 295.8255187159556,
+        "marginK": 10.977493092118152,
+        "riskS": null,
+        "luxHours": 796.2485140113064,
+        "accepted": 1654,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "42a55c3aa59f88aa",
+        "peakRh": 0.5010488086505154,
+        "peakK": 296.4443618775412
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "fb7528b02b84c4a4",
+          "peakRh": 0.5027120665667537,
+          "peakK": 296.4443636652093
+        },
+        "thermalLining": {
+          "runId": "6fed03ee1ccbdcee",
+          "peakRh": 0.49600081206771046,
+          "peakK": 296.0367422060726
+        },
+        "bufferedLining": {
+          "runId": "53faefd28c75f54a",
+          "peakRh": 0.48853599298271094,
+          "peakK": 296.0197795926373
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "cbf3f7bfe0af8fa7",
+      "status": "completed",
+      "peakRh": 0.49050277155263394,
+      "peakK": 295.9969313833648,
+      "marginK": 11.098705266077332,
+      "riskS": null,
+      "luxHours": 769.5191376848952,
+      "accepted": 1616,
+      "rejected": 13,
+      "previous": {
+        "runId": "ee85cf34388f2c17",
+        "status": "completed",
+        "peakRh": 0.4911731930781108,
+        "peakK": 295.8009927157159,
+        "marginK": 11.056546312124283,
+        "riskS": null,
+        "luxHours": 796.248514011305,
+        "accepted": 1656,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "0b0e5468cdff6994",
+        "peakRh": 0.5049370211784384,
+        "peakK": 296.4294357278435
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "4234c9db396ff0a3",
+      "status": "completed",
+      "peakRh": 0.49426556874537186,
+      "peakK": 296.0447627846998,
+      "marginK": 10.759927226315938,
+      "riskS": null,
+      "luxHours": 769.5191376848958,
+      "accepted": 1616,
+      "rejected": 13,
+      "previous": {
+        "runId": "6f4db518e6fce7c3",
+        "status": "completed",
+        "peakRh": 0.4937967201234222,
+        "peakK": 295.8453173047174,
+        "marginK": 10.784016648075692,
+        "riskS": null,
+        "luxHours": 796.2485140113047,
+        "accepted": 1662,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "973d5cad4d4df321",
+        "peakRh": 0.4991025400525683,
+        "peakK": 296.45876529959656
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "a5fc6f5183257acd",
+      "status": "completed",
+      "peakRh": 0.48651291975557115,
+      "peakK": 296.2709833222615,
+      "marginK": 11.04701560065854,
+      "riskS": null,
+      "luxHours": 769.5191376849057,
+      "accepted": 1534,
+      "rejected": 12,
+      "previous": {
+        "runId": "1c95860102e1f216",
+        "status": "completed",
+        "peakRh": 0.48818842592654416,
+        "peakK": 295.9331758712408,
+        "marginK": 11.065261398250868,
+        "riskS": null,
+        "luxHours": 796.2485140113059,
+        "accepted": 1603,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c71b928c1390bf28",
+        "peakRh": 0.5003787610981875,
+        "peakK": 296.73996773206244
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "5e35306849e32b48",
+      "status": "completed",
+      "peakRh": 0.4934457119476041,
+      "peakK": 295.83318526683166,
+      "marginK": 10.909737715978679,
+      "riskS": null,
+      "luxHours": 769.519137684909,
+      "accepted": 1922,
+      "rejected": 14,
+      "previous": {
+        "runId": "3de4765b89386f90",
+        "status": "completed",
+        "peakRh": 0.4959103146293477,
+        "peakK": 295.70057891478467,
+        "marginK": 10.905318525672726,
+        "riskS": null,
+        "luxHours": 796.2485140113041,
+        "accepted": 1720,
+        "rejected": 20
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "2e1c3df323ae073b",
+        "peakRh": 0.5014852260521662,
+        "peakK": 296.230802875484
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "ad795b7725a3a028",
+      "status": "completed",
+      "peakRh": 0.48846747234534876,
+      "peakK": 297.86663786421667,
+      "marginK": 10.960900194987914,
+      "riskS": null,
+      "luxHours": 769.5191376848959,
+      "accepted": 1624,
+      "rejected": 14,
+      "previous": {
+        "runId": "43c1f121c96fc229",
+        "status": "completed",
+        "peakRh": 0.48824717490040465,
+        "peakK": 297.5625871772543,
+        "marginK": 10.9773643772823,
+        "riskS": null,
+        "luxHours": 796.2485140113064,
+        "accepted": 1668,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "cd8ac12d8df77602",
+        "peakRh": 0.499559358658724,
+        "peakK": 298.5665772240082
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "0fcfbd7fa1fb82d0",
+          "peakRh": 0.5026766336913417,
+          "peakK": 298.5665772516591
+        },
+        "thermalLining": {
+          "runId": "63c169591c68d72e",
+          "peakRh": 0.4931844492675432,
+          "peakK": 297.9015928842948
+        },
+        "bufferedLining": {
+          "runId": "710680754d389122",
+          "peakRh": 0.48800755982313304,
+          "peakK": 297.86099274272783
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "890ba460485a7c1f",
+      "status": "completed",
+      "peakRh": 0.4831716095790785,
+      "peakK": 297.82725696058407,
+      "marginK": 11.186962506561883,
+      "riskS": null,
+      "luxHours": 769.5191376848958,
+      "accepted": 1624,
+      "rejected": 14,
+      "previous": {
+        "runId": "f16e44dd53423b99",
+        "status": "completed",
+        "peakRh": 0.4840994132681949,
+        "peakK": 297.52588190556907,
+        "marginK": 11.192485620484945,
+        "riskS": null,
+        "luxHours": 796.2485140113067,
+        "accepted": 1667,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "799bc967488d3cc0",
+        "peakRh": 0.5053009963800352,
+        "peakK": 298.5439172875679
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "47eabd848c8e24b3",
+      "status": "completed",
+      "peakRh": 0.49375252821502946,
+      "peakK": 297.9005297837836,
+      "marginK": 10.753389414035496,
+      "riskS": null,
+      "luxHours": 769.519137684896,
+      "accepted": 1624,
+      "rejected": 14,
+      "previous": {
+        "runId": "e1660e297618456d",
+        "status": "completed",
+        "peakRh": 0.49328916609420165,
+        "peakK": 297.5940674038627,
+        "marginK": 10.781169746249532,
+        "riskS": null,
+        "luxHours": 796.2485140113071,
+        "accepted": 1673,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "19a610f2d47766cd",
+        "peakRh": 0.4984710245882718,
+        "peakK": 298.58814532151325
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "7de84b7eb03af141",
+      "status": "completed",
+      "peakRh": 0.4857502580455615,
+      "peakK": 297.93687154858907,
+      "marginK": 11.060574427352378,
+      "riskS": null,
+      "luxHours": 769.519137684906,
+      "accepted": 1548,
+      "rejected": 13,
+      "previous": {
+        "runId": "bc7d5ac069fdc9bc",
+        "status": "completed",
+        "peakRh": 0.485585433901172,
+        "peakK": 297.44284860826355,
+        "marginK": 11.07772965029352,
+        "riskS": null,
+        "luxHours": 796.2485140113063,
+        "accepted": 1613,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "92a8879395b2448c",
+        "peakRh": 0.4961867106697654,
+        "peakK": 298.6673180493916
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "07184567f44926ac",
+      "status": "completed",
+      "peakRh": 0.4900900617758896,
+      "peakK": 297.8272085436383,
+      "marginK": 10.896623728166958,
+      "riskS": null,
+      "luxHours": 769.5191376849094,
+      "accepted": 1926,
+      "rejected": 15,
+      "previous": {
+        "runId": "e1d7eaee87c15b66",
+        "status": "completed",
+        "peakRh": 0.4898773361279072,
+        "peakK": 297.6170473387924,
+        "marginK": 10.911786635830708,
+        "riskS": null,
+        "luxHours": 796.2485140113073,
+        "accepted": 1751,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "b3df64ecfee580db",
+        "peakRh": 0.501612175185304,
+        "peakK": 298.509596932808
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "05dc80d484bf5efb",
+      "status": "completed",
+      "peakRh": 0.49287014563539283,
+      "peakK": 296.0298882655314,
+      "marginK": 10.954025739845065,
+      "riskS": null,
+      "luxHours": 769.5191376848953,
+      "accepted": 1639,
+      "rejected": 15,
+      "previous": {
+        "runId": "cc88e4382cd1b4fc",
+        "status": "completed",
+        "peakRh": 0.49484841354931675,
+        "peakK": 295.8319487283012,
+        "marginK": 10.942545068578056,
+        "riskS": null,
+        "luxHours": 796.2485140113035,
+        "accepted": 1699,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "dc54c81a7d48a7ed",
+        "peakRh": 0.5021169283982747,
+        "peakK": 296.4443627739199
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "3483153c24fc25c3",
+          "peakRh": 0.504067581468874,
+          "peakK": 296.44436369334574
+        },
+        "thermalLining": {
+          "runId": "0e763ede60521a51",
+          "peakRh": 0.4968911837577899,
+          "peakK": 296.0367429181549
+        },
+        "bufferedLining": {
+          "runId": "224f19221b09988d",
+          "peakRh": 0.49070988118798137,
+          "peakK": 296.02634219454666
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "54d76ff7ae7d2204",
+      "status": "completed",
+      "peakRh": 0.49291382294685526,
+      "peakK": 296.0010641587004,
+      "marginK": 11.025317250989247,
+      "riskS": null,
+      "luxHours": 769.5191376848964,
+      "accepted": 1639,
+      "rejected": 15,
+      "previous": {
+        "runId": "f28c8c0cc173b18c",
+        "status": "completed",
+        "peakRh": 0.4935108145066467,
+        "peakK": 295.8050281668508,
+        "marginK": 10.98546848278039,
+        "riskS": null,
+        "luxHours": 796.2485140113041,
+        "accepted": 1697,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "8846b384b1715f33",
+        "peakRh": 0.5074333301203892,
+        "peakK": 296.429437781845
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "c047d3430b068120",
+      "status": "completed",
+      "peakRh": 0.49426556874537186,
+      "peakK": 296.0527018527308,
+      "marginK": 10.695142611964854,
+      "riskS": null,
+      "luxHours": 769.5191376848962,
+      "accepted": 1639,
+      "rejected": 15,
+      "previous": {
+        "runId": "927c302007b788a0",
+        "status": "completed",
+        "peakRh": 0.49443349420767135,
+        "peakK": 295.8531183448649,
+        "marginK": 10.723907983352149,
+        "riskS": null,
+        "luxHours": 796.248514011304,
+        "accepted": 1700,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "91b1a15905903b1a",
+        "peakRh": 0.4991025400525683,
+        "peakK": 296.45876173154954
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "3f7317dd9e40bd36",
+      "status": "completed",
+      "peakRh": 0.48757232597878725,
+      "peakK": 296.27412049042385,
+      "marginK": 11.047015415400494,
+      "riskS": null,
+      "luxHours": 769.5191376849058,
+      "accepted": 1558,
+      "rejected": 13,
+      "previous": {
+        "runId": "e67ee855c5ac17c9",
+        "status": "completed",
+        "peakRh": 0.4891869422183395,
+        "peakK": 295.9361802840318,
+        "marginK": 11.065261398250868,
+        "riskS": null,
+        "luxHours": 796.2485140113056,
+        "accepted": 1617,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "feb43858aad58e87",
+        "peakRh": 0.5008211644609692,
+        "peakK": 296.7399677792454
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "e00eef84675d4227",
+      "status": "completed",
+      "peakRh": 0.4963253250527737,
+      "peakK": 295.8419841587186,
+      "marginK": 10.865221268614391,
+      "riskS": null,
+      "luxHours": 769.5191376849094,
+      "accepted": 1942,
+      "rejected": 17,
+      "previous": {
+        "runId": "2cc29c4b1af2ee1b",
+        "status": "completed",
+        "peakRh": 0.49874636348150214,
+        "peakK": 295.70930857162904,
+        "marginK": 10.818933994255133,
+        "riskS": null,
+        "luxHours": 796.2485140113007,
+        "accepted": 1766,
+        "rejected": 20
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "02ee49eb2aebae28",
+        "peakRh": 0.5033757415839897,
+        "peakK": 296.23080290266955
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "79a5e2ea0973dd81",
+      "status": "completed",
+      "peakRh": 0.489558111930339,
+      "peakK": 299.1370192305893,
+      "marginK": 10.8451025652858,
+      "riskS": null,
+      "luxHours": 769.519137684896,
+      "accepted": 1631,
+      "rejected": 14,
+      "previous": {
+        "runId": "08bab86e7c1ee452",
+        "status": "completed",
+        "peakRh": 0.48922930228596945,
+        "peakK": 298.7052652595013,
+        "marginK": 10.871881856112964,
+        "riskS": null,
+        "luxHours": 796.2485140113075,
+        "accepted": 1732,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "e0f3bc2a77839fc9",
+        "peakRh": 0.5033586232147407,
+        "peakK": 300.02736651310556
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "eb98517af4a8f8b5",
+          "peakRh": 0.5060441494772098,
+          "peakK": 300.0273625506072
+        },
+        "thermalLining": {
+          "runId": "98037f8810db58bf",
+          "peakRh": 0.49468416441999175,
+          "peakK": 299.1754019653984
+        },
+        "bufferedLining": {
+          "runId": "e4629da09b31b7df",
+          "peakRh": 0.48905105831797235,
+          "peakK": 299.1309842725328
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "df3b73baacce6e71",
+      "status": "completed",
+      "peakRh": 0.48669267829217444,
+      "peakK": 299.08394366374523,
+      "marginK": 11.148394550689432,
+      "riskS": null,
+      "luxHours": 769.5191376848957,
+      "accepted": 1631,
+      "rejected": 14,
+      "previous": {
+        "runId": "d15dd85d545180fd",
+        "status": "completed",
+        "peakRh": 0.4876437216000301,
+        "peakK": 298.6563024254223,
+        "marginK": 11.157405844842287,
+        "riskS": null,
+        "luxHours": 796.2485140113076,
+        "accepted": 1742,
+        "rejected": 16
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "69203c8558d528b6",
+        "peakRh": 0.5126751408840698,
+        "peakK": 299.9979460421272
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "91b6a9a3dd32ade0",
+      "status": "completed",
+      "peakRh": 0.49649847804271485,
+      "peakK": 299.1823663748989,
+      "marginK": 10.553713048888937,
+      "riskS": null,
+      "luxHours": 769.5191376848954,
+      "accepted": 1631,
+      "rejected": 14,
+      "previous": {
+        "runId": "07f67c0c000473fc",
+        "status": "completed",
+        "peakRh": 0.495747877937814,
+        "peakK": 298.7469527832156,
+        "marginK": 10.599228390362043,
+        "riskS": null,
+        "luxHours": 796.248514011307,
+        "accepted": 1724,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c8ec2d7960cfb196",
+        "peakRh": 0.5014760065756211,
+        "peakK": 300.0552610572441
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "6a63e3caa7e78d2d",
+      "status": "completed",
+      "peakRh": 0.48801057153565774,
+      "peakK": 299.9767703612398,
+      "marginK": 10.874314931790025,
+      "riskS": null,
+      "luxHours": 769.5191376849057,
+      "accepted": 1563,
+      "rejected": 11,
+      "previous": {
+        "runId": "ecdb09440e947154",
+        "status": "completed",
+        "peakRh": 0.4874520904327716,
+        "peakK": 299.21484260523715,
+        "marginK": 10.919745875077126,
+        "riskS": null,
+        "luxHours": 796.248514011307,
+        "accepted": 1628,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "82b96872b290aaf9",
+        "peakRh": 0.5024500628249924,
+        "peakK": 301.0276237875643
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "d82a7820b7697ccb",
+      "status": "completed",
+      "peakRh": 0.49067137574288533,
+      "peakK": 298.4972318991678,
+      "marginK": 10.820591783242605,
+      "riskS": null,
+      "luxHours": 769.5191376849095,
+      "accepted": 1917,
+      "rejected": 16,
+      "previous": {
+        "runId": "019a94eaa3c68096",
+        "status": "completed",
+        "peakRh": 0.49043252694684886,
+        "peakK": 298.2134175111688,
+        "marginK": 10.839417502939568,
+        "riskS": null,
+        "luxHours": 796.2485140113055,
+        "accepted": 1779,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "4d33576343786c28",
+        "peakRh": 0.5037577373083065,
+        "peakK": 299.2701956505904
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "839c7394b8cdfa0c",
+      "status": "completed",
+      "peakRh": 0.4896334163413221,
+      "peakK": 296.4171204897645,
+      "marginK": 10.963071534400626,
+      "riskS": null,
+      "luxHours": 769.5191376848953,
+      "accepted": 1634,
+      "rejected": 14,
+      "previous": {
+        "runId": "f8c9498c8ef7ab3f",
+        "status": "completed",
+        "peakRh": 0.4917130600345007,
+        "peakK": 296.19992178069435,
+        "marginK": 10.977493092118152,
+        "riskS": null,
+        "luxHours": 796.2485140113062,
+        "accepted": 1711,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "656d1b0a5a0e398a",
+        "peakRh": 0.5015010034153611,
+        "peakK": 296.9631170748741
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "79d7154f44d23143",
+          "peakRh": 0.502946060383688,
+          "peakK": 296.9631170851666
+        },
+        "thermalLining": {
+          "runId": "4b4202b03a265260",
+          "peakRh": 0.4958051101809954,
+          "peakK": 296.4343617019999
+        },
+        "bufferedLining": {
+          "runId": "ca79acac035ed5e4",
+          "peakRh": 0.48823374092005056,
+          "peakK": 296.4157213120568
+        }
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "b6e646a9b72d8311",
+      "status": "completed",
+      "peakRh": 0.48992118993353273,
+      "peakK": 296.38608360129,
+      "marginK": 11.125174739298757,
+      "riskS": null,
+      "luxHours": 769.519137684896,
+      "accepted": 1634,
+      "rejected": 14,
+      "previous": {
+        "runId": "a259f7df17027208",
+        "status": "completed",
+        "peakRh": 0.490601333639241,
+        "peakK": 296.1704228059841,
+        "marginK": 11.0820553323083,
+        "riskS": null,
+        "luxHours": 796.2485140113062,
+        "accepted": 1719,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "f56319c55cfaebd9",
+        "peakRh": 0.506390019695871,
+        "peakK": 296.94253061171827
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "602f47c6ea867d4a",
+      "status": "completed",
+      "peakRh": 0.49426556874537186,
+      "peakK": 296.4429446875268,
+      "marginK": 10.759927226315938,
+      "riskS": null,
+      "luxHours": 769.5191376848968,
+      "accepted": 1634,
+      "rejected": 14,
+      "previous": {
+        "runId": "3c8dd6c0a492e423",
+        "status": "completed",
+        "peakRh": 0.4937967201234222,
+        "peakK": 296.2248052006377,
+        "marginK": 10.784016648075692,
+        "riskS": null,
+        "luxHours": 796.2485140113055,
+        "accepted": 1711,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "0a56556852914d2c",
+        "peakRh": 0.4991025400525683,
+        "peakK": 296.98301657879136
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "6a48844c8f1421e0",
+      "status": "completed",
+      "peakRh": 0.4861972545174904,
+      "peakK": 296.4775527516154,
+      "marginK": 11.04701560065854,
+      "riskS": null,
+      "luxHours": 769.519137684905,
+      "accepted": 1554,
+      "rejected": 15,
+      "previous": {
+        "runId": "6c56078d16ef459e",
+        "status": "completed",
+        "peakRh": 0.4875713108518494,
+        "peakK": 296.1255442225407,
+        "marginK": 11.065261398250868,
+        "riskS": null,
+        "luxHours": 796.2485140113038,
+        "accepted": 1619,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "e3653532719080aa",
+        "peakRh": 0.5005309938885453,
+        "peakK": 297.0024524793851
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "e54c915111400501",
+      "status": "completed",
+      "peakRh": 0.49214912541865474,
+      "peakK": 296.3573484416585,
+      "marginK": 10.909737715978679,
+      "riskS": null,
+      "luxHours": 769.5191376849098,
+      "accepted": 1916,
+      "rejected": 17,
+      "previous": {
+        "runId": "96d4abd8f3ee62d7",
+        "status": "completed",
+        "peakRh": 0.4946495323819332,
+        "peakK": 296.20764551253933,
+        "marginK": 10.921311350052463,
+        "riskS": null,
+        "luxHours": 796.2485140113056,
+        "accepted": 1766,
+        "rejected": 23
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "5e5076417b293745",
+        "peakRh": 0.5022532137738104,
+        "peakK": 296.92077980382936
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "bb608ec98040ef0e",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376848956,
+      "accepted": 1616,
+      "rejected": 13,
+      "previous": {
+        "runId": "7f037ca8fe55c79c",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113049,
+        "accepted": 1633,
+        "rejected": 16
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "a79287b19324927a",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376848959,
+      "accepted": 1616,
+      "rejected": 13,
+      "previous": {
+        "runId": "0bd10a2f8f01b4b7",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113049,
+        "accepted": 1633,
+        "rejected": 16
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "5604b34aa65d1fe5",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376848951,
+      "accepted": 1616,
+      "rejected": 13,
+      "previous": {
+        "runId": "da9946ad3e29d8f5",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113049,
+        "accepted": 1633,
+        "rejected": 16
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "c2a05d76f1f8ac09",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376849054,
+      "accepted": 1535,
+      "rejected": 12,
+      "previous": {
+        "runId": "b436c34c01a4ac98",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113052,
+        "accepted": 1600,
+        "rejected": 14
+      }
+    },
+    {
+      "open": true,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "7279a9ff08054c44",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376849095,
+      "accepted": 1911,
+      "rejected": 14,
+      "previous": {
+        "runId": "4e65b9dc1bdb9760",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113048,
+        "accepted": 1713,
+        "rejected": 18
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "462a1352a8c74d96",
+      "status": "completed",
+      "peakRh": 0.4912580592974576,
+      "peakK": 295.4581827851799,
+      "marginK": 11.055321519123424,
+      "riskS": null,
+      "luxHours": 1379.8701192435112,
+      "accepted": 1599,
+      "rejected": 9,
+      "previous": {
+        "runId": "ae4b2bb88b626bab",
+        "status": "completed",
+        "peakRh": 0.4910217390734106,
+        "peakK": 295.3796116295747,
+        "marginK": 11.0502601335387,
+        "riskS": null,
+        "luxHours": 1406.599495569888,
+        "accepted": 1579,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "842bf29b9c686f03",
+        "peakRh": 0.4993455890550816,
+        "peakK": 295.7753904357387
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "e1c388a2f06555d2",
+          "peakRh": 0.5016483939965102,
+          "peakK": 295.7753904366768
+        },
+        "thermalLining": {
+          "runId": "7fded22e1d687dd6",
+          "peakRh": 0.49567945418270604,
+          "peakK": 295.4683317375591
+        },
+        "bufferedLining": {
+          "runId": "a2c35e632dba3c33",
+          "peakRh": 0.4880592616571715,
+          "peakK": 295.45286016958755
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "99c05b7343cbab83",
+      "status": "completed",
+      "peakRh": 0.48984645816430883,
+      "peakK": 295.43683244813013,
+      "marginK": 11.099793534138541,
+      "riskS": null,
+      "luxHours": 1379.8701192434912,
+      "accepted": 1605,
+      "rejected": 7,
+      "previous": {
+        "runId": "2c9447025f01b589",
+        "status": "completed",
+        "peakRh": 0.48950933367147653,
+        "peakK": 295.35904902350984,
+        "marginK": 11.100017547205084,
+        "riskS": null,
+        "luxHours": 1406.5994955698861,
+        "accepted": 1584,
+        "rejected": 12
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "f0668e8d6ae2d845",
+        "peakRh": 0.5006030996092851,
+        "peakK": 295.76492433327
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "dab1ec692150b911",
+      "status": "completed",
+      "peakRh": 0.4911894590959431,
+      "peakK": 295.4756863945185,
+      "marginK": 10.993120610787741,
+      "riskS": null,
+      "luxHours": 1379.8701192434858,
+      "accepted": 1599,
+      "rejected": 9,
+      "previous": {
+        "runId": "b3e9085d996f1c16",
+        "status": "completed",
+        "peakRh": 0.49104742447198807,
+        "peakK": 295.39646345730483,
+        "marginK": 11.008365444286994,
+        "riskS": null,
+        "luxHours": 1406.5994955698873,
+        "accepted": 1586,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "a3d4fe939fb6f69b",
+        "peakRh": 0.49824957180085505,
+        "peakK": 295.7855053686658
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "d034120b84a0d6f3",
+      "status": "completed",
+      "peakRh": 0.488428968962058,
+      "peakK": 295.9638997266245,
+      "marginK": 11.133580965934641,
+      "riskS": null,
+      "luxHours": 1379.8701192434912,
+      "accepted": 1520,
+      "rejected": 8,
+      "previous": {
+        "runId": "c0c349a4481bc453",
+        "status": "completed",
+        "peakRh": 0.48844682499498115,
+        "peakK": 295.8411276935925,
+        "marginK": 11.136175045758023,
+        "riskS": null,
+        "luxHours": 1406.5994955698868,
+        "accepted": 1560,
+        "rejected": 10
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "60d4971b86c81ae7",
+        "peakRh": 0.4996608736839638,
+        "peakK": 296.3574482802306
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "947edf00f0de08ec",
+      "status": "completed",
+      "peakRh": 0.49292364244914605,
+      "peakK": 295.22869508632783,
+      "marginK": 10.999532004328898,
+      "riskS": null,
+      "luxHours": 1379.8701192435037,
+      "accepted": 1961,
+      "rejected": 8,
+      "previous": {
+        "runId": "59b6af214bba759e",
+        "status": "completed",
+        "peakRh": 0.49261276270902987,
+        "peakK": 295.1689774735399,
+        "marginK": 10.998894985746233,
+        "riskS": null,
+        "luxHours": 1406.5994955698857,
+        "accepted": 1580,
+        "rejected": 20
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "814e3506c9a0b2d2",
+        "peakRh": 0.4992537540337248,
+        "peakK": 295.51452478746546
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "d21517f5e244f1a6",
+      "status": "completed",
+      "peakRh": 0.48533898668632686,
+      "peakK": 296.54828104498256,
+      "marginK": 11.113541687674115,
+      "riskS": null,
+      "luxHours": 1379.8701192435085,
+      "accepted": 1621,
+      "rejected": 10,
+      "previous": {
+        "runId": "ddeccac9df2fb725",
+        "status": "completed",
+        "peakRh": 0.4852107448394092,
+        "peakK": 296.3878170008464,
+        "marginK": 11.126280447731574,
+        "riskS": null,
+        "luxHours": 1406.5994955698852,
+        "accepted": 1616,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "541ee144e0dc7f93",
+        "peakRh": 0.4974026725751635,
+        "peakK": 297.0361134549573
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "3e590245742f11da",
+          "peakRh": 0.5017793654079986,
+          "peakK": 297.0361134567168
+        },
+        "thermalLining": {
+          "runId": "097b55991e6e14e6",
+          "peakRh": 0.4899161201461938,
+          "peakK": 296.5685664653648
+        },
+        "bufferedLining": {
+          "runId": "85c0d89cf861ca43",
+          "peakRh": 0.48427593506565836,
+          "peakK": 296.5397268659722
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "01d7e66c3f5f7e13",
+      "status": "completed",
+      "peakRh": 0.4860741415630089,
+      "peakK": 296.5177346550316,
+      "marginK": 11.253840630368813,
+      "riskS": null,
+      "luxHours": 1379.8701192434908,
+      "accepted": 1627,
+      "rejected": 9,
+      "previous": {
+        "runId": "e5d8db4f1ae892b3",
+        "status": "completed",
+        "peakRh": 0.48561948888187584,
+        "peakK": 296.3588871345806,
+        "marginK": 11.257476915935342,
+        "riskS": null,
+        "luxHours": 1406.5994955698864,
+        "accepted": 1621,
+        "rejected": 16
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c17d8752cf7167c9",
+        "peakRh": 0.4995879345698047,
+        "peakK": 297.0205790929133
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "f9b244266c3240bd",
+      "status": "completed",
+      "peakRh": 0.4875752353069359,
+      "peakK": 296.5742350147678,
+      "marginK": 10.974113814916791,
+      "riskS": null,
+      "luxHours": 1379.8701192434855,
+      "accepted": 1626,
+      "rejected": 10,
+      "previous": {
+        "runId": "185bcfe4fa5863bc",
+        "status": "completed",
+        "peakRh": 0.4873506508587787,
+        "peakK": 296.4124502134501,
+        "marginK": 10.997818883871446,
+        "riskS": null,
+        "luxHours": 1406.599495569885,
+        "accepted": 1615,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "3d45e28ca48ba5bb",
+        "peakRh": 0.4956715143251655,
+        "peakK": 297.050797066825
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "110a78f47fe3e803",
+      "status": "completed",
+      "peakRh": 0.4843915720051609,
+      "peakK": 296.9396762443179,
+      "marginK": 11.133065511924485,
+      "riskS": null,
+      "luxHours": 1379.8701192434926,
+      "accepted": 1519,
+      "rejected": 9,
+      "previous": {
+        "runId": "e83648cd551a0b3d",
+        "status": "completed",
+        "peakRh": 0.48434287047015284,
+        "peakK": 296.7510120376182,
+        "marginK": 11.140215011096075,
+        "riskS": null,
+        "luxHours": 1406.5994955698861,
+        "accepted": 1584,
+        "rejected": 11
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "a860d1c4e5e7e85f",
+        "peakRh": 0.4970076364929117,
+        "peakK": 297.49197541540707
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "3961388f29ce8d88",
+      "status": "completed",
+      "peakRh": 0.48833771631885686,
+      "peakK": 296.421868275255,
+      "marginK": 11.08916914743736,
+      "riskS": null,
+      "luxHours": 1379.8701192435042,
+      "accepted": 1966,
+      "rejected": 8,
+      "previous": {
+        "runId": "f4257460431a6e94",
+        "status": "completed",
+        "peakRh": 0.48794183256725915,
+        "peakK": 296.2722586253289,
+        "marginK": 11.10588597766116,
+        "riskS": null,
+        "luxHours": 1406.5994955698902,
+        "accepted": 1669,
+        "rejected": 19
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "80aea6617241e6da",
+        "peakRh": 0.4979178017431915,
+        "peakK": 296.8841051887877
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "358fa8a287721929",
+      "status": "completed",
+      "peakRh": 0.49173512715811074,
+      "peakK": 295.45957615296106,
+      "marginK": 11.040638869063855,
+      "riskS": null,
+      "luxHours": 1379.8701192435096,
+      "accepted": 1604,
+      "rejected": 9,
+      "previous": {
+        "runId": "5dd1e74032b94a88",
+        "status": "completed",
+        "peakRh": 0.49141620672960445,
+        "peakK": 295.38073202757806,
+        "marginK": 11.038523264460537,
+        "riskS": null,
+        "luxHours": 1406.5994955698854,
+        "accepted": 1614,
+        "rejected": 16
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "d759580359224f00",
+        "peakRh": 0.4995251750266142,
+        "peakK": 295.7753904477534
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "1a4272b27b9d7485",
+          "peakRh": 0.5018939179201045,
+          "peakK": 295.77539044976123
+        },
+        "thermalLining": {
+          "runId": "be6b331e4bfc3869",
+          "peakRh": 0.49585775972502,
+          "peakK": 295.4683317437877
+        },
+        "bufferedLining": {
+          "runId": "b413d89b125ea570",
+          "peakRh": 0.488536534588052,
+          "peakK": 295.4542548520174
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "9a4d636b14d39780",
+      "status": "completed",
+      "peakRh": 0.4903838173836436,
+      "peakK": 295.43774343036637,
+      "marginK": 11.083391508546015,
+      "riskS": null,
+      "luxHours": 1379.8701192434921,
+      "accepted": 1608,
+      "rejected": 8,
+      "previous": {
+        "runId": "e2c6b9d652a27996",
+        "status": "completed",
+        "peakRh": 0.4899495104312933,
+        "peakK": 295.3597781135153,
+        "marginK": 11.0869243166469,
+        "riskS": null,
+        "luxHours": 1406.5994955698843,
+        "accepted": 1615,
+        "rejected": 16
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "dc3c94b92f4112be",
+        "peakRh": 0.5011070433672634,
+        "peakK": 295.76492434479746
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "cd29f7c5f575648a",
+      "status": "completed",
+      "peakRh": 0.49153635979035115,
+      "peakK": 295.4773024844384,
+      "marginK": 10.993120610787741,
+      "riskS": null,
+      "luxHours": 1379.8701192434853,
+      "accepted": 1604,
+      "rejected": 9,
+      "previous": {
+        "runId": "217e38e11f9651c9",
+        "status": "completed",
+        "peakRh": 0.49132494928168585,
+        "peakK": 295.3977639736465,
+        "marginK": 11.008365444286994,
+        "riskS": null,
+        "luxHours": 1406.5994955698877,
+        "accepted": 1618,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "d779280b315fa608",
+        "peakRh": 0.4982985179974369,
+        "peakK": 295.7855053811519
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "a6efbf73cd33dd30",
+      "status": "completed",
+      "peakRh": 0.48863455397736366,
+      "peakK": 295.9644885631294,
+      "marginK": 11.133580965934641,
+      "riskS": null,
+      "luxHours": 1379.8701192434917,
+      "accepted": 1522,
+      "rejected": 8,
+      "previous": {
+        "runId": "3829847cfe247350",
+        "status": "completed",
+        "peakRh": 0.4885968022181064,
+        "peakK": 295.84156111780464,
+        "marginK": 11.131533704053254,
+        "riskS": null,
+        "luxHours": 1406.5994955698854,
+        "accepted": 1592,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "ffe9d0838d6ee644",
+        "peakRh": 0.49973890242951674,
+        "peakK": 296.35744826358024
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "349323cc843d30db",
+      "status": "completed",
+      "peakRh": 0.4936123087511131,
+      "peakK": 295.2307241016142,
+      "marginK": 10.978404988511386,
+      "riskS": null,
+      "luxHours": 1379.870119243503,
+      "accepted": 1971,
+      "rejected": 9,
+      "previous": {
+        "runId": "46e396f5a3082371",
+        "status": "completed",
+        "peakRh": 0.49322117454607534,
+        "peakK": 295.17068925249595,
+        "marginK": 10.98113006875036,
+        "riskS": null,
+        "luxHours": 1406.5994955698843,
+        "accepted": 1640,
+        "rejected": 20
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "25d9e96699489985",
+        "peakRh": 0.49951177580801115,
+        "peakK": 295.5145247958797
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "ee1bc2bb800b3c40",
+      "status": "completed",
+      "peakRh": 0.4848639327594863,
+      "peakK": 298.4356090591217,
+      "marginK": 11.058322645321766,
+      "riskS": null,
+      "luxHours": 1379.87011924351,
+      "accepted": 1603,
+      "rejected": 10,
+      "previous": {
+        "runId": "3c02b3be4fab76f6",
+        "status": "completed",
+        "peakRh": 0.4847454306488121,
+        "peakK": 298.2709918488096,
+        "marginK": 11.069336168722998,
+        "riskS": null,
+        "luxHours": 1406.5994955698845,
+        "accepted": 1702,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "3cfbd7137fd90cf0",
+        "peakRh": 0.5010153598502237,
+        "peakK": 299.1902197987923
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "b111433dcf0fcaaa",
+          "peakRh": 0.5051585449858691,
+          "peakK": 299.19021981631215
+        },
+        "thermalLining": {
+          "runId": "15ae8f07b4d13cc4",
+          "peakRh": 0.4926337226047998,
+          "peakK": 298.4669819877569
+        },
+        "bufferedLining": {
+          "runId": "70bbd7e4d87f2553",
+          "peakRh": 0.48430897831310854,
+          "peakK": 298.42626007122476
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "e4d48e5c0caee08b",
+      "status": "completed",
+      "peakRh": 0.486832041048473,
+      "peakK": 298.3880167497459,
+      "marginK": 11.238789358517238,
+      "riskS": null,
+      "luxHours": 1379.8701192434912,
+      "accepted": 1606,
+      "rejected": 8,
+      "previous": {
+        "runId": "163c931d79d341f5",
+        "status": "completed",
+        "peakRh": 0.4865994875745943,
+        "peakK": 298.2250333802557,
+        "marginK": 11.242135761928807,
+        "riskS": null,
+        "luxHours": 1406.5994955698848,
+        "accepted": 1693,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "e37d203fec732500",
+        "peakRh": 0.5069354965182553,
+        "peakK": 299.16550703526224
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "3f5a27bba8ac2fd8",
+      "status": "completed",
+      "peakRh": 0.48778940788525355,
+      "peakK": 298.4763770417666,
+      "marginK": 10.862970531755423,
+      "riskS": null,
+      "luxHours": 1379.8701192434855,
+      "accepted": 1603,
+      "rejected": 10,
+      "previous": {
+        "runId": "e8c8bf66cd54334a",
+        "status": "completed",
+        "peakRh": 0.48757840859321977,
+        "peakK": 298.3103603040945,
+        "marginK": 10.88309047789511,
+        "riskS": null,
+        "luxHours": 1406.5994955698845,
+        "accepted": 1695,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "30a701c49200c567",
+        "peakRh": 0.4977841080824357,
+        "peakK": 299.2136368135774
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "9fa6b3886ae4db7f",
+      "status": "completed",
+      "peakRh": 0.48448940009595004,
+      "peakK": 299.93924402613135,
+      "marginK": 11.042140989288157,
+      "riskS": null,
+      "luxHours": 1379.8701192434917,
+      "accepted": 1517,
+      "rejected": 6,
+      "previous": {
+        "runId": "adeda7e182e805f5",
+        "status": "completed",
+        "peakRh": 0.48443689809659357,
+        "peakK": 299.6501030512371,
+        "marginK": 11.052996967899844,
+        "riskS": null,
+        "luxHours": 1406.5994955698861,
+        "accepted": 1648,
+        "rejected": 9
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "282405d6d73c6111",
+        "peakRh": 0.5019399990045025,
+        "peakK": 300.91599141149084
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "60849f1a86e2faa5",
+      "status": "completed",
+      "peakRh": 0.48807525112748057,
+      "peakK": 297.7364821899799,
+      "marginK": 11.05347842286983,
+      "riskS": null,
+      "luxHours": 1379.870119243504,
+      "accepted": 1969,
+      "rejected": 8,
+      "previous": {
+        "runId": "371f6ad1e7f2016d",
+        "status": "completed",
+        "peakRh": 0.4879019099675992,
+        "peakK": 297.6234834422268,
+        "marginK": 11.06471145611124,
+        "riskS": null,
+        "luxHours": 1406.5994955698886,
+        "accepted": 1718,
+        "rejected": 16
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "ce323f5c1eb94ad7",
+        "peakRh": 0.5006321187828945,
+        "peakK": 298.3846834436701
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "cd3af3a5665ef6a9",
+      "status": "completed",
+      "peakRh": 0.4889633900209026,
+      "peakK": 296.0738460372977,
+      "marginK": 11.122348383002759,
+      "riskS": null,
+      "luxHours": 1379.87011924351,
+      "accepted": 1610,
+      "rejected": 11,
+      "previous": {
+        "runId": "92d379e9f3937eb2",
+        "status": "completed",
+        "peakRh": 0.4886501263688358,
+        "peakK": 296.00863310003245,
+        "marginK": 11.13100796252354,
+        "riskS": null,
+        "luxHours": 1406.5994955698845,
+        "accepted": 1617,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "4a826823c9fe2527",
+        "peakRh": 0.49975153454003207,
+        "peakK": 296.6764659195245
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "d342fb22ddff51c2",
+          "peakRh": 0.5017635063812665,
+          "peakK": 296.6764706509958
+        },
+        "thermalLining": {
+          "runId": "ddf29f94f4607e00",
+          "peakRh": 0.4952346521984138,
+          "peakK": 296.09086533088526
+        },
+        "bufferedLining": {
+          "runId": "68663021115191ed",
+          "peakRh": 0.48654554349688883,
+          "peakK": 296.0728117755213
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "24cbf36b64b360df",
+      "status": "completed",
+      "peakRh": 0.488166811533395,
+      "peakK": 296.04181212118834,
+      "marginK": 11.162457219601663,
+      "riskS": null,
+      "luxHours": 1379.8701192434908,
+      "accepted": 1614,
+      "rejected": 10,
+      "previous": {
+        "runId": "7bef73a54d4f0aca",
+        "status": "completed",
+        "peakRh": 0.4877289381667781,
+        "peakK": 295.97613538924463,
+        "marginK": 11.164458579316317,
+        "riskS": null,
+        "luxHours": 1406.5994955698857,
+        "accepted": 1625,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "4b4e48895ad6d0e5",
+        "peakRh": 0.5020674181980442,
+        "peakK": 296.65099442828915
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "e262f3ff84e72a53",
+      "status": "completed",
+      "peakRh": 0.48875216026227575,
+      "peakK": 296.10318358751357,
+      "marginK": 10.993120610787741,
+      "riskS": null,
+      "luxHours": 1379.870119243487,
+      "accepted": 1610,
+      "rejected": 11,
+      "previous": {
+        "runId": "4ca356dff1c98f10",
+        "status": "completed",
+        "peakRh": 0.4885699456613176,
+        "peakK": 296.03850312274386,
+        "marginK": 11.008365444286994,
+        "riskS": null,
+        "luxHours": 1406.599495569885,
+        "accepted": 1624,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "2d1889c844540620",
+        "peakRh": 0.49821406175802063,
+        "peakK": 296.7012731413437
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "a75837089e263330",
+      "status": "completed",
+      "peakRh": 0.4864896064316327,
+      "peakK": 296.435809216888,
+      "marginK": 11.133580965934641,
+      "riskS": null,
+      "luxHours": 1379.8701192434924,
+      "accepted": 1547,
+      "rejected": 10,
+      "previous": {
+        "runId": "1d1516c188ed1e9e",
+        "status": "completed",
+        "peakRh": 0.4864116747531706,
+        "peakK": 296.3403294923568,
+        "marginK": 11.139408866320991,
+        "riskS": null,
+        "luxHours": 1406.5994955698852,
+        "accepted": 1591,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "03f87f4d1ba9d0a1",
+        "peakRh": 0.4999358158942522,
+        "peakK": 297.07038122758223
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "a3a553e412637148",
+      "status": "completed",
+      "peakRh": 0.4904692218150411,
+      "peakK": 295.93205623617536,
+      "marginK": 11.086562651507904,
+      "riskS": null,
+      "luxHours": 1379.8701192435049,
+      "accepted": 1980,
+      "rejected": 12,
+      "previous": {
+        "runId": "ded42ec4806a19bb",
+        "status": "completed",
+        "peakRh": 0.4900585084486235,
+        "peakK": 295.8774386385989,
+        "marginK": 11.08679067277967,
+        "riskS": null,
+        "luxHours": 1406.5994955698873,
+        "accepted": 1663,
+        "rejected": 22
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "7b70c3d6c5f2c0b2",
+        "peakRh": 0.4997528972742825,
+        "peakK": 296.51108696065063
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "47845d82b86c90f1",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192435096,
+      "accepted": 1597,
+      "rejected": 8,
+      "previous": {
+        "runId": "e6be8352c908ac76",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698866,
+        "accepted": 1582,
+        "rejected": 14
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "14bb7822dd857bb5",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192434912,
+      "accepted": 1606,
+      "rejected": 8,
+      "previous": {
+        "runId": "50bf4ca08fd2639c",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698861,
+        "accepted": 1576,
+        "rejected": 14
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "8b908173f21d89c4",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192434864,
+      "accepted": 1598,
+      "rejected": 8,
+      "previous": {
+        "runId": "f5dd6829a0323571",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.599495569887,
+        "accepted": 1573,
+        "rejected": 14
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "10381d8c84f32097",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192434924,
+      "accepted": 1513,
+      "rejected": 9,
+      "previous": {
+        "runId": "5c95e6c4acbee610",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698864,
+        "accepted": 1558,
+        "rejected": 11
+      }
+    },
+    {
+      "open": false,
+      "position": "A",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "32d650c32448e890",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 1379.8701192435037,
+      "accepted": 1961,
+      "rejected": 8,
+      "previous": {
+        "runId": "3e6a77de5e2e58aa",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 1406.5994955698861,
+        "accepted": 1588,
+        "rejected": 18
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "reference",
+      "runId": "f3d67926c6cc077e",
+      "status": "completed",
+      "peakRh": 0.48835390141666735,
+      "peakK": 295.8526720601683,
+      "marginK": 11.097715464609394,
+      "riskS": null,
+      "luxHours": 769.519137684906,
+      "accepted": 1643,
+      "rejected": 5,
+      "previous": {
+        "runId": "7d54b47746faf050",
+        "status": "completed",
+        "peakRh": 0.48859728698862387,
+        "peakK": 295.6192247012299,
+        "marginK": 11.113231987058668,
+        "riskS": null,
+        "luxHours": 796.2485140113068,
+        "accepted": 1579,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c8bbea9692865dc6",
+        "peakRh": 0.499672135645734,
+        "peakK": 296.2483825852152
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "508a2c2ef3212bde",
+          "peakRh": 0.501115867513451,
+          "peakK": 296.2483831138875
+        },
+        "thermalLining": {
+          "runId": "48cc580b512ad087",
+          "peakRh": 0.4949269387120191,
+          "peakK": 295.86893141071005
+        },
+        "bufferedLining": {
+          "runId": "4283920e61936642",
+          "peakRh": 0.4863128937281758,
+          "peakK": 295.84936089064695
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageLow",
+      "runId": "b9709ea3a445fe87",
+      "status": "completed",
+      "peakRh": 0.48768448096536077,
+      "peakK": 295.8287963057163,
+      "marginK": 11.180607331108831,
+      "riskS": null,
+      "luxHours": 769.5191376849065,
+      "accepted": 1643,
+      "rejected": 5,
+      "previous": {
+        "runId": "f1dd7bcfa391c468",
+        "status": "completed",
+        "peakRh": 0.4876467095313786,
+        "peakK": 295.5975245450759,
+        "marginK": 11.165935142738988,
+        "riskS": null,
+        "luxHours": 796.2485140113077,
+        "accepted": 1574,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "34dcfa3f8c57172b",
+        "peakRh": 0.5015449292198539,
+        "peakK": 296.2348936995432
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "leakageHigh",
+      "runId": "7b939854ff7ec0d8",
+      "status": "completed",
+      "peakRh": 0.4884651543802825,
+      "peakK": 295.8726051652963,
+      "marginK": 10.951545791049568,
+      "riskS": null,
+      "luxHours": 769.519137684906,
+      "accepted": 1643,
+      "rejected": 5,
+      "previous": {
+        "runId": "7465ac496ba63452",
+        "status": "completed",
+        "peakRh": 0.4885137627048064,
+        "peakK": 295.6372820709889,
+        "marginK": 10.978880787598655,
+        "riskS": null,
+        "luxHours": 796.2485140113074,
+        "accepted": 1573,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "e159fb3bebf68157",
+        "peakRh": 0.4983201386646177,
+        "peakK": 296.26141757728806
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingLow",
+      "runId": "a7af7db2a958bdbe",
+      "status": "completed",
+      "peakRh": 0.48534027217012715,
+      "peakK": 296.1874630316448,
+      "marginK": 11.116515198402283,
+      "riskS": null,
+      "luxHours": 769.5191376849056,
+      "accepted": 1520,
+      "rejected": 8,
+      "previous": {
+        "runId": "fdc1bdff82cb8e0c",
+        "status": "completed",
+        "peakRh": 0.48640677036526314,
+        "peakK": 295.7945906020849,
+        "marginK": 11.133940921849842,
+        "riskS": null,
+        "luxHours": 796.2485140113071,
+        "accepted": 1553,
+        "rejected": 10
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "6a0d2114c6f958a8",
+        "peakRh": 0.4997309387654399,
+        "peakK": 296.64443381196577
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "normal",
+      "variant": "mixingHigh",
+      "runId": "c7f7deb1a6b631c5",
+      "status": "completed",
+      "peakRh": 0.49049604061993884,
+      "peakK": 295.60596303063414,
+      "marginK": 11.083795838436913,
+      "riskS": null,
+      "luxHours": 769.5191376849065,
+      "accepted": 1871,
+      "rejected": 9,
+      "previous": {
+        "runId": "0b1d104c7af5a15b",
+        "status": "completed",
+        "peakRh": 0.490428140644277,
+        "peakK": 295.44530496148826,
+        "marginK": 11.072516000376709,
+        "riskS": null,
+        "luxHours": 796.2485140113074,
+        "accepted": 1585,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "9335ee35c4905145",
+        "peakRh": 0.4996264031197338,
+        "peakK": 295.96418470469274
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "reference",
+      "runId": "14744a01f10138fe",
+      "status": "completed",
+      "peakRh": 0.484669123104489,
+      "peakK": 297.446982547115,
+      "marginK": 11.090648190335912,
+      "riskS": null,
+      "luxHours": 769.5191376849062,
+      "accepted": 1653,
+      "rejected": 4,
+      "previous": {
+        "runId": "5c3dd782119a2426",
+        "status": "completed",
+        "peakRh": 0.48449984701400334,
+        "peakK": 297.05642121019304,
+        "marginK": 11.110586109729468,
+        "riskS": null,
+        "luxHours": 796.2485140113068,
+        "accepted": 1624,
+        "rejected": 16
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "2aaa1971d2d8bcd6",
+        "peakRh": 0.49663523893068534,
+        "peakK": 298.08798073906564
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "155c9f99923c0a5e",
+          "peakRh": 0.49941844897766324,
+          "peakK": 298.08798073238313
+        },
+        "thermalLining": {
+          "runId": "2f9bcef47b73d07f",
+          "peakRh": 0.4875431651279088,
+          "peakK": 297.4811689438189
+        },
+        "bufferedLining": {
+          "runId": "201fc5f91f979d4a",
+          "peakRh": 0.4843031732555863,
+          "peakK": 297.4420286002861
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageLow",
+      "runId": "cc0027dc7103ce7f",
+      "status": "completed",
+      "peakRh": 0.48184199365858105,
+      "peakK": 297.41154769548274,
+      "marginK": 11.251117654041082,
+      "riskS": null,
+      "luxHours": 769.5191376849064,
+      "accepted": 1653,
+      "rejected": 4,
+      "previous": {
+        "runId": "60f1e7aad30d1a2e",
+        "status": "completed",
+        "peakRh": 0.4818423535921091,
+        "peakK": 297.0244721452975,
+        "marginK": 11.256608874285178,
+        "riskS": null,
+        "luxHours": 796.248514011307,
+        "accepted": 1619,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "6e5342e07ad7564b",
+        "peakRh": 0.4999098970223719,
+        "peakK": 298.0673091164519
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "leakageHigh",
+      "runId": "aee0388b0e9ff3fc",
+      "status": "completed",
+      "peakRh": 0.4881706527228837,
+      "peakK": 297.4778967944855,
+      "marginK": 10.936435641695027,
+      "riskS": null,
+      "luxHours": 769.5191376849062,
+      "accepted": 1653,
+      "rejected": 4,
+      "previous": {
+        "runId": "6434b3188d463760",
+        "status": "completed",
+        "peakRh": 0.4876933117529813,
+        "peakK": 297.08424568780583,
+        "marginK": 10.972168268767803,
+        "riskS": null,
+        "luxHours": 796.2485140113079,
+        "accepted": 1618,
+        "rejected": 17
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "05bdd5646c00288f",
+        "peakRh": 0.4943160083283943,
+        "peakK": 298.1076381438192
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingLow",
+      "runId": "d08c71d53b586d3e",
+      "status": "completed",
+      "peakRh": 0.48399396098015796,
+      "peakK": 297.71620693476063,
+      "marginK": 11.126309183096055,
+      "riskS": null,
+      "luxHours": 769.5191376849061,
+      "accepted": 1525,
+      "rejected": 11,
+      "previous": {
+        "runId": "c3e4471ab303985a",
+        "status": "completed",
+        "peakRh": 0.4840022281178424,
+        "peakK": 297.1394061807373,
+        "marginK": 11.143541577468682,
+        "riskS": null,
+        "luxHours": 796.248514011306,
+        "accepted": 1586,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "9ca92c4b2a505a0c",
+        "peakRh": 0.49506758184461996,
+        "peakK": 298.41268199288373
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "heat",
+      "variant": "mixingHigh",
+      "runId": "27954ddecb257d49",
+      "status": "completed",
+      "peakRh": 0.4851910139619812,
+      "peakK": 297.2628714718864,
+      "marginK": 11.065387324339156,
+      "riskS": null,
+      "luxHours": 769.5191376849065,
+      "accepted": 1881,
+      "rejected": 12,
+      "previous": {
+        "runId": "abe5f7652cc7a895",
+        "status": "completed",
+        "peakRh": 0.4849846129570875,
+        "peakK": 296.9624929693099,
+        "marginK": 11.086741326881906,
+        "riskS": null,
+        "luxHours": 796.2485140113076,
+        "accepted": 1673,
+        "rejected": 21
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "638f37ca7409f8c9",
+        "peakRh": 0.4976756122171266,
+        "peakK": 297.86551291792256
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "reference",
+      "runId": "afbb2006fe26d821",
+      "status": "completed",
+      "peakRh": 0.48907489668461035,
+      "peakK": 295.85471550610566,
+      "marginK": 11.097715464609394,
+      "riskS": null,
+      "luxHours": 769.5191376849061,
+      "accepted": 1651,
+      "rejected": 7,
+      "previous": {
+        "runId": "79a4d647e9d73adb",
+        "status": "completed",
+        "peakRh": 0.4892246803185492,
+        "peakK": 295.62094373794,
+        "marginK": 11.113231987058668,
+        "riskS": null,
+        "luxHours": 796.2485140113064,
+        "accepted": 1626,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "9e5f8e7629acf819",
+        "peakRh": 0.49994755171089383,
+        "peakK": 296.24838260295604
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "b1971d1e5bdf2d81",
+          "peakRh": 0.5013912649593911,
+          "peakK": 296.2483831284321
+        },
+        "thermalLining": {
+          "runId": "3ac075737f8eaae4",
+          "peakRh": 0.49519983146117985,
+          "peakK": 295.86893171787415
+        },
+        "bufferedLining": {
+          "runId": "96d4ea7e8ebd1775",
+          "peakRh": 0.4870340832756878,
+          "peakK": 295.8514055200975
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageLow",
+      "runId": "076c6ddbe5a088e4",
+      "status": "completed",
+      "peakRh": 0.4885004063069888,
+      "peakK": 295.8301397810585,
+      "marginK": 11.155607531828934,
+      "riskS": null,
+      "luxHours": 769.5191376849061,
+      "accepted": 1651,
+      "rejected": 7,
+      "previous": {
+        "runId": "4246fcaf85e95573",
+        "status": "completed",
+        "peakRh": 0.4883467831789789,
+        "peakK": 295.5986558498944,
+        "marginK": 11.14508161345401,
+        "riskS": null,
+        "luxHours": 796.2485140113068,
+        "accepted": 1627,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "6c9a7677d72e7458",
+        "peakRh": 0.5023158420889919,
+        "peakK": 296.23489371672855
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "leakageHigh",
+      "runId": "94ccea90227ed177",
+      "status": "completed",
+      "peakRh": 0.48863929578725324,
+      "peakK": 295.87496274903555,
+      "marginK": 10.940406895627802,
+      "riskS": null,
+      "luxHours": 769.5191376849058,
+      "accepted": 1651,
+      "rejected": 7,
+      "previous": {
+        "runId": "5837278dc4a8fc7d",
+        "status": "completed",
+        "peakRh": 0.48895806650907436,
+        "peakK": 295.63927049379646,
+        "marginK": 10.972868331713244,
+        "riskS": null,
+        "luxHours": 796.2485140113074,
+        "accepted": 1620,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "f476c6a320f516f4",
+        "peakRh": 0.49839542560783695,
+        "peakK": 296.2614175957466
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingLow",
+      "runId": "7786b982ae4ea061",
+      "status": "completed",
+      "peakRh": 0.485671922681159,
+      "peakK": 296.18836875325735,
+      "marginK": 11.116515198402283,
+      "riskS": null,
+      "luxHours": 769.519137684906,
+      "accepted": 1523,
+      "rejected": 8,
+      "previous": {
+        "runId": "1dcc7b5fd4502f9f",
+        "status": "completed",
+        "peakRh": 0.4866680095367114,
+        "peakK": 295.7953010637349,
+        "marginK": 11.133940921849842,
+        "riskS": null,
+        "luxHours": 796.2485140113065,
+        "accepted": 1589,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "1b45df505509c607",
+        "peakRh": 0.4998586858611358,
+        "peakK": 296.6444336031904
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "humidity",
+      "variant": "mixingHigh",
+      "runId": "464c74bd1ede1a3e",
+      "status": "completed",
+      "peakRh": 0.49147155314895163,
+      "peakK": 295.6087826372633,
+      "marginK": 11.055005502029246,
+      "riskS": null,
+      "luxHours": 769.5191376849074,
+      "accepted": 1882,
+      "rejected": 9,
+      "previous": {
+        "runId": "2da58814708711d8",
+        "status": "completed",
+        "peakRh": 0.49132572217318243,
+        "peakK": 295.44778624373214,
+        "marginK": 11.046206651027092,
+        "riskS": null,
+        "luxHours": 796.2485140113056,
+        "accepted": 1642,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "1f3910f19511b3be",
+        "peakRh": 0.49999654568089913,
+        "peakK": 295.9641847083885
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "reference",
+      "runId": "d32258e3ce7741a8",
+      "status": "completed",
+      "peakRh": 0.4856751208871363,
+      "peakK": 299.038815234459,
+      "marginK": 10.97608174947402,
+      "riskS": null,
+      "luxHours": 769.5191376849057,
+      "accepted": 1652,
+      "rejected": 5,
+      "previous": {
+        "runId": "b484437635e4bc3e",
+        "status": "completed",
+        "peakRh": 0.4853880541706126,
+        "peakK": 298.53204285414995,
+        "marginK": 11.005503644451665,
+        "riskS": null,
+        "luxHours": 796.2485140113077,
+        "accepted": 1702,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "7666935dc2949cf2",
+        "peakRh": 0.5012700991355774,
+        "peakK": 299.9209703622097
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "53e15b192858ad0a",
+          "peakRh": 0.5036334755205535,
+          "peakK": 299.92097093839885
+        },
+        "thermalLining": {
+          "runId": "e6084880661f66cb",
+          "peakRh": 0.49087226010793783,
+          "peakK": 299.07895515420006
+        },
+        "bufferedLining": {
+          "runId": "8cb1b7d68e320209",
+          "peakRh": 0.48526778176171154,
+          "peakK": 299.0329274836393
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageLow",
+      "runId": "463c970a1b0b3de9",
+      "status": "completed",
+      "peakRh": 0.4832711345254373,
+      "peakK": 298.98690819963736,
+      "marginK": 11.213600476516433,
+      "riskS": null,
+      "luxHours": 769.5191376849058,
+      "accepted": 1652,
+      "rejected": 5,
+      "previous": {
+        "runId": "d46109cb514b84b7",
+        "status": "completed",
+        "peakRh": 0.48356398744013923,
+        "peakK": 298.4847863951562,
+        "marginK": 11.222576303773053,
+        "riskS": null,
+        "luxHours": 796.2485140113068,
+        "accepted": 1700,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "62c06acc4ea36773",
+        "peakRh": 0.5084335938723512,
+        "peakK": 299.8916541812992
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "leakageHigh",
+      "runId": "a0261ab6babd4435",
+      "status": "completed",
+      "peakRh": 0.4907784497716276,
+      "peakK": 299.0838135943035,
+      "marginK": 10.736416300218877,
+      "riskS": null,
+      "luxHours": 769.5191376849061,
+      "accepted": 1652,
+      "rejected": 5,
+      "previous": {
+        "runId": "6b54459b11d6ef0b",
+        "status": "completed",
+        "peakRh": 0.49000529610604004,
+        "peakK": 298.5728474260217,
+        "marginK": 10.787689084720967,
+        "riskS": null,
+        "luxHours": 796.2485140113072,
+        "accepted": 1712,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "7c5bd2115f18e33a",
+        "peakRh": 0.49746287143798595,
+        "peakK": 299.94884620433595
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingLow",
+      "runId": "abbb3ec07ddd279f",
+      "status": "completed",
+      "peakRh": 0.4859568528681427,
+      "peakK": 299.95218360835764,
+      "marginK": 10.94425864898119,
+      "riskS": null,
+      "luxHours": 769.5191376849061,
+      "accepted": 1534,
+      "rejected": 5,
+      "previous": {
+        "runId": "d4d3ca5582204f31",
+        "status": "completed",
+        "peakRh": 0.485469866294639,
+        "peakK": 299.0482891094805,
+        "marginK": 10.992386852214224,
+        "riskS": null,
+        "luxHours": 796.2485140113075,
+        "accepted": 1643,
+        "rejected": 10
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "eb42011e958fd5f9",
+        "peakRh": 0.5014946974401506,
+        "peakK": 300.9976150514867
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "visitors",
+      "variant": "mixingHigh",
+      "runId": "2884667cf0a277bf",
+      "status": "completed",
+      "peakRh": 0.48572314526874044,
+      "peakK": 298.36059550535924,
+      "marginK": 10.9881924370182,
+      "riskS": null,
+      "luxHours": 769.5191376849061,
+      "accepted": 1873,
+      "rejected": 10,
+      "previous": {
+        "runId": "48a5514e0c23513e",
+        "status": "completed",
+        "peakRh": 0.4854911226222563,
+        "peakK": 298.02856676995833,
+        "marginK": 11.0103150834708,
+        "riskS": null,
+        "luxHours": 796.2485140113084,
+        "accepted": 1723,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "c06d9d14f20b59ef",
+        "peakRh": 0.5010211081486656,
+        "peakK": 299.1255619200046
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "reference",
+      "runId": "40c59faec25c4072",
+      "status": "completed",
+      "peakRh": 0.4868755883807636,
+      "peakK": 296.2141103908309,
+      "marginK": 11.097715464609394,
+      "riskS": null,
+      "luxHours": 769.519137684906,
+      "accepted": 1666,
+      "rejected": 7,
+      "previous": {
+        "runId": "2bafb4f0929a6e8b",
+        "status": "completed",
+        "peakRh": 0.48712201479047135,
+        "peakK": 295.9695179303615,
+        "marginK": 11.113231987058668,
+        "riskS": null,
+        "luxHours": 796.2485140113073,
+        "accepted": 1625,
+        "rejected": 14
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "186cf49984d87e61",
+        "peakRh": 0.4998140485498044,
+        "peakK": 296.7199114371629
+      },
+      "isolated": {
+        "localControl": {
+          "runId": "e8dfdbf977a85d11",
+          "peakRh": 0.5010917134193366,
+          "peakK": 296.71991120631026
+        },
+        "thermalLining": {
+          "runId": "4dd6ee0aa080f542",
+          "peakRh": 0.49446924423136956,
+          "peakK": 296.23514322955066
+        },
+        "bufferedLining": {
+          "runId": "34e63fe655e50b9e",
+          "peakRh": 0.4853146956491875,
+          "peakK": 296.21275489948135
+        }
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageLow",
+      "runId": "3daf53675ee83383",
+      "status": "completed",
+      "peakRh": 0.48661609769331954,
+      "peakK": 296.1865193059154,
+      "marginK": 11.22181821316326,
+      "riskS": null,
+      "luxHours": 769.519137684906,
+      "accepted": 1666,
+      "rejected": 7,
+      "previous": {
+        "runId": "1bcd06879797132c",
+        "status": "completed",
+        "peakRh": 0.4865658934824191,
+        "peakK": 295.9441810172294,
+        "marginK": 11.206045079986552,
+        "riskS": null,
+        "luxHours": 796.2485140113062,
+        "accepted": 1629,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "1e0ffb42a1d8673a",
+        "peakRh": 0.5022844546252391,
+        "peakK": 296.70114481185755
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "leakageHigh",
+      "runId": "c0d31b364fc44aca",
+      "status": "completed",
+      "peakRh": 0.4884651543802825,
+      "peakK": 296.23759565542383,
+      "marginK": 10.951545791049568,
+      "riskS": null,
+      "luxHours": 769.5191376849064,
+      "accepted": 1665,
+      "rejected": 6,
+      "previous": {
+        "runId": "725d8db458b6dcff",
+        "status": "completed",
+        "peakRh": 0.4880113860609665,
+        "peakK": 295.9910736076084,
+        "marginK": 10.978880787598655,
+        "riskS": null,
+        "luxHours": 796.2485140113067,
+        "accepted": 1620,
+        "rejected": 15
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "5b01c9b418c7c060",
+        "peakRh": 0.4982115530336564,
+        "peakK": 296.7380678842508
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingLow",
+      "runId": "d838c348d0875590",
+      "status": "completed",
+      "peakRh": 0.4845438381293224,
+      "peakK": 296.37120733573437,
+      "marginK": 11.116515198402283,
+      "riskS": null,
+      "luxHours": 769.5191376849053,
+      "accepted": 1545,
+      "rejected": 10,
+      "previous": {
+        "runId": "1691cfe534fd793a",
+        "status": "completed",
+        "peakRh": 0.4856118027986861,
+        "peakK": 295.9770779035806,
+        "marginK": 11.133940921849842,
+        "riskS": null,
+        "luxHours": 796.2485140113068,
+        "accepted": 1581,
+        "rejected": 13
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "b15fd6ae14441906",
+        "peakRh": 0.499767003472982,
+        "peakK": 296.8777831018625
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "outage",
+      "variant": "mixingHigh",
+      "runId": "eae3bce65761786a",
+      "status": "completed",
+      "peakRh": 0.4886466517116648,
+      "peakK": 296.08209085500926,
+      "marginK": 11.083795838436913,
+      "riskS": null,
+      "luxHours": 769.5191376849068,
+      "accepted": 1886,
+      "rejected": 12,
+      "previous": {
+        "runId": "2bbc0874292f175b",
+        "status": "completed",
+        "peakRh": 0.4885628370259685,
+        "peakK": 295.90804431772773,
+        "marginK": 11.098026021660985,
+        "riskS": null,
+        "luxHours": 796.2485140113085,
+        "accepted": 1654,
+        "rejected": 18
+      },
+      "withoutLiningOrLocalControl": {
+        "runId": "25558217f59235ff",
+        "peakRh": 0.499873119450297,
+        "peakK": 296.5939966186775
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "reference",
+      "runId": "4695114d2058bc66",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376849062,
+      "accepted": 1643,
+      "rejected": 5,
+      "previous": {
+        "runId": "910178a10b5530d9",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.248514011308,
+        "accepted": 1584,
+        "rejected": 12
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageLow",
+      "runId": "ad1b412221f09e61",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376849059,
+      "accepted": 1643,
+      "rejected": 5,
+      "previous": {
+        "runId": "39eb6c6e5ca87e0a",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113065,
+        "accepted": 1583,
+        "rejected": 13
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "leakageHigh",
+      "runId": "d9981c666e4306e1",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.519137684906,
+      "accepted": 1643,
+      "rejected": 5,
+      "previous": {
+        "runId": "3ecad2ee02a3404e",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.248514011307,
+        "accepted": 1584,
+        "rejected": 12
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingLow",
+      "runId": "7db7dfa38549cb6c",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376849054,
+      "accepted": 1514,
+      "rejected": 9,
+      "previous": {
+        "runId": "87f93cd2f579179a",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113066,
+        "accepted": 1553,
+        "rejected": 9
+      }
+    },
+    {
+      "open": false,
+      "position": "B",
+      "stress": "cold",
+      "variant": "mixingHigh",
+      "runId": "1a3504aec3bdb6ad",
+      "status": "unsupported",
+      "peakRh": null,
+      "peakK": null,
+      "marginK": -2.6559293159114645,
+      "riskS": 0,
+      "luxHours": 769.5191376849066,
+      "accepted": 1871,
+      "rejected": 9,
+      "previous": {
+        "runId": "0f421935c7f38d11",
+        "status": "unsupported",
+        "peakRh": null,
+        "peakK": null,
+        "marginK": -2.6559293159114645,
+        "riskS": 0,
+        "luxHours": 796.2485140113074,
+        "accepted": 1589,
+        "rejected": 18
+      }
+    }
+  ]
+}

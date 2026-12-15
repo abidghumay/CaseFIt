@@ -2,7 +2,8 @@ import { computeCanonicalHash } from '@casefit/contracts';
 import { z } from 'zod';
 import { createAirflow, RHO, Unsupported } from './airflow.js';
 import { balances } from './balances.js';
-import { ENGINE_VERSION, type PhysicsModel } from './compiler.js';
+import { requireCompiled, type PhysicsModel } from './compiler.js';
+import { nowMs, scenarioBudget } from './budget.js';
 import { ScenarioSchema, invalid, parse, type PhysicalScenario } from './inputs.js';
 import { createLighting } from './lighting.js';
 import { rollingSwing, series } from './metrics.js';
@@ -15,22 +16,21 @@ const Options = z.object({
   maxStepSeconds: z.number().finite().positive().max(3600).default(60),
   toleranceK: z.number().finite().positive().default(0.0005),
   toleranceW: z.number().finite().positive().default(2e-7),
+  timeoutMs: z.number().positive().max(60000).optional(),
 });
 export type SimulationOptions = z.input<typeof Options>;
 
 export function simulate(model: PhysicsModel, scenario: PhysicalScenario, options: SimulationOptions) {
-  // Legacy serialized models predate the optional lining array. An enhanced
-  // model missing its derived states must be compiled again.
-  const m = model.linings
-      ? model
-      : model.modelVersion === ENGINE_VERSION
-        ? { ...model, linings: [] }
-        : invalid('Missing lining states. Recompile the model.'),
+  const started = nowMs();
+  requireCompiled(model);
+  scenarioBudget(scenario);
+  const m = model,
     s = parse(ScenarioSchema, scenario),
     o = parse(Options, options);
   const { steps, mode } = o,
     dt = s.timestepSeconds,
     end = (steps - 1) * dt;
+  const deadline = started + (o.timeoutMs ?? 30000);
   const n = m.cells.length,
     N = n + m.cases.length;
   if (steps * (N + m.linings.length) > 3000000 || end / o.maxStepSeconds > 2000000)
@@ -47,6 +47,21 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     }
   }
   const changes = [...events].filter((x) => x > 0).sort((a, b) => a - b);
+  const links = m.cases.reduce((sum, c) => sum + c.contacts.length, 0) + m.faces.length;
+  const work =
+    N +
+    links +
+    m.objects.length +
+    m.equipment.length +
+    m.sources.length +
+    m.vents.length +
+    m.openings.reduce((s, a) => s + a.paths.length, 0) +
+    (m.lights.length + m.openings.length) * m.cases.length;
+  if (
+    work * Math.max(steps - 1, Math.ceil(end / o.maxStepSeconds), changes.filter((t) => t <= end).length) >
+    200_000_000
+  )
+    invalid('Simulation work budget exceeded');
   const receivers = m.objects.map((obj) => {
     const transmission = m.env.objectLight?.find((x) => x.objectId === obj.objectId)?.transmission;
     const cell = m.cases.findIndex((c) => c.caseId === obj.assignedCaseId);
@@ -71,6 +86,11 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     assumptions.add('Unplaced case uses room area weights. Local light unavailable.');
   if (m.openings.some((a) => !a.toZoneId && a.solarGainFraction === undefined))
     assumptions.add('Unspecified solar gain omitted.');
+  if (
+    (!m.env.site || !s.weather.length) &&
+    m.openings.some((a) => !a.toZoneId && (a.solarGainFraction ?? 0) > 0)
+  )
+    reasons.add('Solar gain requires site and weather data');
   if (m.lights.length || m.env.site)
     assumptions.add('Horizontal case-top light estimate. No interreflection or interior shadowing.');
   if (m.vents.length) assumptions.add('Prescribed vent flows exclude external plant power.');
@@ -131,7 +151,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
       firstRiskS: null,
     };
   }
-  const { prepare, rates } = balances(m, s.pressurePa);
+  const { prepare, rates, stableStep } = balances(m, s.pressurePa);
   const timestampsS = Float64Array.from({ length: steps }, (_, i) => i * dt);
   let t = 0,
     accepted = 0,
@@ -140,16 +160,27 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     eventIndex = 0,
     h = o.maxStepSeconds,
     maxResidual = 0;
-  const heat = new Float64Array(n),
+  // The zero tail clears case and moisture rates in the same copy as lighting.
+  const heat = new Float64Array(2 * N),
     firstRate = new Float64Array(y.length),
     tmp = new Float64Array(y.length),
     k = new Float64Array(y.length);
   const full = new Float64Array(y.length),
     half = new Float64Array(y.length);
   let next = new Float64Array(y.length);
-  const { airflow, stats } = createAirflow(m);
-  let flow: ReturnType<typeof airflow> = { flows: [], exchanges: [], maxResidual: 0, pressurePa: [] };
+  const { prepare: prepareFlow, airflow, stats, result: flow } = createAirflow(m);
+  let hasBalancedFlow = false;
   const lighting = createLighting(m);
+  // Trial stages have separate working buffers. Rejected steps cannot
+  // overwrite the last accepted flow diagnostics or its first derivative.
+  const trialFlow = m.openings.length ? createAirflow(m) : null;
+  const stateDependentLimit = m.openings.length > 0 || m.linings.length > 0;
+  const trialHeat = new Float64Array(2 * N);
+  const midLux = new Float64Array(m.cases.length),
+    firstLux = midLux.slice(),
+    secondLux = midLux.slice();
+  let movingSun = false,
+    stabilityLimit = Infinity;
   const hasSolar = !!m.env.site && m.openings.some((o) => !o.toZoneId);
   let lightingUpdates = 0;
   let light: ReturnType<typeof lighting> = { lux: [], power: 0 };
@@ -204,7 +235,8 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     // Steps land exactly on each scheduled change. Only direct sun depends on
     // the moving solar position between changes. Airflow still depends on y.
     const changed = t === 0 || t === changes[eventIndex];
-    if (changed || (hasSolar && weather && weather.dniWm2 > 0)) {
+    movingSun = hasSolar && !!weather && weather.dniWm2 > 0;
+    if (changed || movingSun) {
       heat.fill(0);
       light = lighting(t, start + t * 1000, weather, heat);
       lightingUpdates++;
@@ -212,24 +244,53 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
         throw new RangeError('Invalid lighting state');
     }
     if (m.vents.length || m.openings.length) {
-      flow = airflow(t, y, weather);
+      if (changed) {
+        prepareFlow(t, weather);
+        if (t < end) trialFlow?.prepare(t, weather);
+      }
+      airflow(y);
+      hasBalancedFlow = true;
       maxResidual = Math.max(maxResidual, flow.maxResidual);
     }
     // Both trials start at y. Even a rejected step can reuse this slope.
     if (t < end) {
       if (changed) prepare(t, weather);
-      rates(y, firstRate, flow.flows, heat, light.power);
+      // With only scheduled vents the bound is constant within the event.
+      if (changed || stateDependentLimit) stabilityLimit = stableStep(y, flow);
+      rates(y, firstRate, flow, heat, light.power);
     }
   }
-  function midpoint(input: Float64Array, out: Float64Array, step: number, slope: Float64Array) {
-    for (let i = 0; i < y.length; i++) tmp[i] = input[i]! + step * 0.5 * slope[i]!;
-    rates(tmp, k, flow.flows, heat, light.power);
-    for (let i = 0; i < y.length; i++) out[i] = input[i]! + step * k[i]!;
+  function stage(input: Float64Array, out: Float64Array, at: number, lux: Float64Array, reuseLight = false) {
+    const weather = s.weather[wIndex];
+    // Schedules and weather are piecewise constant on this event interval.
+    const f = trialFlow ? trialFlow.airflow(input) : flow;
+    maxResidual = Math.max(maxResidual, f.maxResidual);
+    if (movingSun && !reuseLight) {
+      trialHeat.fill(0);
+      const view = lighting(t, start + at * 1000, weather, trialHeat);
+      lightingUpdates++;
+      for (let i = 0; i < lux.length; i++) lux[i] = view.lux[i] ?? 0;
+    }
+    rates(input, out, f, movingSun ? trialHeat : heat, light.power);
+  }
+  function midpoint(
+    input: Float64Array,
+    out: Float64Array,
+    step: number,
+    slope: Float64Array,
+    at: number,
+    lux: Float64Array,
+  ) {
+    const midpointStep = step * 0.5;
+    for (let i = 0; i < input.length; i++) tmp[i] = input[i]! + midpointStep * slope[i]!;
+    stage(tmp, k, at, lux);
+    for (let i = 0; i < input.length; i++) out[i] = input[i]! + step * k[i]!;
   }
   let initialOpeningFlows: typeof flow.exchanges = [];
   let samples = 0,
     status: 'completed' | 'unsupported' | 'numerical_failure' = 'completed';
   try {
+    if (nowMs() >= deadline) throw new Unsupported('Simulation deadline exceeded');
     forcing();
     initialOpeningFlows = flow.exchanges.map((e) => ({ ...e }));
     record(0);
@@ -239,14 +300,24 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
       while (t < target) {
         while (changes[eventIndex]! <= t) eventIndex++;
         const stop = Math.min(target, changes[eventIndex]!);
-        const step = Math.min(h, stop - t);
+        if (nowMs() >= deadline) throw new Unsupported('Simulation deadline exceeded');
+        if ((accepted + rejected + 1) * work > 200_000_000)
+          throw new Unsupported('Simulation work budget exceeded');
+        const step = Math.min(h, stop - t, stabilityLimit, movingSun ? 60 : Infinity);
         if (!Number.isFinite(step) || t + step === t || accepted + rejected > 2500000)
           throw new RangeError('Integration limit');
-        midpoint(y, full, step, firstRate);
-        midpoint(y, half, step / 2, firstRate);
-        rates(half, k, flow.flows, heat, light.power);
-        midpoint(half, next, step / 2, k);
+        midpoint(y, half, step / 2, firstRate, t + step / 4, firstLux);
+        midpoint(y, full, step, firstRate, t + step / 2, midLux);
+        stage(half, k, t + step / 2, midLux, true);
+        midpoint(half, next, step / 2, k, t + (3 * step) / 4, secondLux);
         let err = 0;
+        // Midpoint quadrature for integrated light. Split unresolved beam
+        // transitions even if the thermal error alone would accept the step.
+        if (movingSun)
+          for (let i = 0; i < midLux.length; i++) {
+            const delta = Math.abs(midLux[i]! - (firstLux[i]! + secondLux[i]!) / 2);
+            err = Math.max(err, (delta * step) / (3600 * 0.01));
+          }
         for (let i = 0; i < energy; i++) err = Math.max(err, Math.abs(full[i]! - next[i]!) / tolerances[i]!);
         h = Math.min(o.maxStepSeconds, step * Math.min(2, Math.max(0.2, 0.9 / Math.cbrt(err))));
         if (!Number.isFinite(err) || (h < 1e-7 && err > 1)) throw new RangeError('Step control failed');
@@ -256,13 +327,18 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
         }
         for (let i = 0; i < m.cases.length; i++) {
           const a = all[n + i]!;
-          if (a.luxHours !== null) a.luxHours += ((light.lux[i] ?? 0) * step) / 3600;
+          const incident = movingSun ? (firstLux[i]! + secondLux[i]!) / 2 : (light.lux[i] ?? 0);
+          if (a.luxHours !== null) a.luxHours += (incident * step) / 3600;
         }
         for (const receiver of receivers) {
           const incident = light.lux[receiver.cell];
           if (receiver.transmission === undefined || incident == null) continue;
           const duration = Math.max(0, Math.min(t + step, receiver.to) - Math.max(t, receiver.from));
-          receiver.exposure += (incident * receiver.transmission * duration) / 3600;
+          const first = Math.max(0, Math.min(t + step / 2, receiver.to) - Math.max(t, receiver.from));
+          const dose = movingSun
+            ? firstLux[receiver.cell]! * first + secondLux[receiver.cell]! * (duration - first)
+            : incident * duration;
+          receiver.exposure += (dose * receiver.transmission) / 3600;
         }
         if (!Number.isFinite(next[energy])) throw new RangeError('Invalid power integration');
         const previous = y;
@@ -336,13 +412,15 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     },
     diagnostics: {
       ...stats,
+      stageDistributionSolves: trialFlow?.stats.distributionSolves ?? 0,
+      stageDistributionReuses: trialFlow?.stats.distributionReuses ?? 0,
       lightingUpdates,
       accepted,
       rejected,
       maxDryAirResidualKgS: maxResidual,
       initialOpeningFlows,
-      finalOpeningFlows: flow.exchanges,
-      finalRoomGaugePa: flow.pressurePa,
+      finalOpeningFlows: hasBalancedFlow ? flow.exchanges : [],
+      finalRoomGaugePa: hasBalancedFlow ? flow.pressurePa : [],
     },
     validityFlags: { indeterminate: reasons.size > 0, reasons: [...reasons] },
   };

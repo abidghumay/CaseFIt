@@ -20,6 +20,21 @@ def gallery():
 
 
 class RunnerTest(unittest.TestCase):
+    def test_repeated_lattice_is_not_refinement(self):
+        import refine
+        with self.assertRaisesRegex(ValueError, "distinct|finer"):
+            refine.refine(dict(**gallery(), snapshotId="mesh"), [.1, .1-1e-11, .1-2e-11], limit=200)
+
+    def test_each_obstacle_must_resolve_even_when_area_errors_cancel(self):
+        # Two rectangles with opposite width errors share the correct total.
+        spec = gallery()
+        spec["obstacles"] = [dict(xM=3, yM=4, widthM=.84, depthM=1, rotationDeg=0),
+                             dict(xM=7, yM=4, widthM=.76, depthM=1, rotationDeg=0)]
+        field = solve(spec, .1, limit=200)
+        self.assertAlmostEqual(sum(field["solid"])*.01, 1.6)
+        self.assertGreater(field["diagnostics"].get("maxObstacleAreaError",0), .05)
+        self.assertIn("maxCentroidErrorM",field["diagnostics"])
+
     def test_mesh_budget_and_nonconvergence_never_certify_a_field(self):
         import refine
         spec = dict(**gallery(), snapshotId="mesh-test")

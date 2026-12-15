@@ -1,6 +1,7 @@
 import clipping, { type Pair, type Ring } from 'polygon-clipping';
 import type { Point2D, RoomLayout } from '@casefit/contracts';
 import { invalid, type Pose } from './inputs.js';
+import { nowMs } from './budget.js';
 
 const eps = 1e-8;
 export type Cell = { id: string; zoneId: string; polygon: Ring; areaM2: number; airVolumeM3: number };
@@ -92,6 +93,8 @@ function commonEdge(a: Ring, b: Ring) {
   return length;
 }
 export function makeGrid(zones: RoomLayout['zones'], size?: number) {
+  const deadline = nowMs() + 5000;
+  let work = 0;
   const cells: Cell[] = [],
     faces: Face[] = [],
     outlines: Ring[] = [];
@@ -105,31 +108,42 @@ export function makeGrid(zones: RoomLayout['zones'], size?: number) {
     const nx = Math.ceil((xmax - xmin) / dx),
       ny = Math.ceil((ymax - ymin) / dx);
     if (nx * ny + cells.length > 2048) invalid('Grid too large. Increase cell size.');
+    work += nx * ny * r.length + r.length ** 2;
+    if (work > 2_000_000) invalid('Geometry work budget exceeded');
+    // Integer rectangular grids have exact cell corners. Keep non-integral
+    // coordinates on the polygon clipper's original rounding path.
+    const rectangle =
+      r.length === 5 &&
+      Number.isSafeInteger(dx) &&
+      r.every(
+        ([x, y], i) =>
+          Number.isSafeInteger(x) &&
+          Number.isSafeInteger(y) &&
+          (!i || x === r[i - 1]![0] || y === r[i - 1]![1]),
+      );
     const buckets: number[][] = [];
     const first = cells.length;
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
+        if (nowMs() > deadline) invalid('Geometry deadline exceeded');
         const x = xmin + i * dx,
           y = ymin + j * dx,
           u = xmin + (i + 1) * dx,
           v = ymin + (j + 1) * dx;
-        const parts = size
-          ? clipping.intersection(
-              [r],
-              [
-                [
-                  [x, y],
-                  [u, y],
-                  [u, v],
-                  [x, v],
-                  [x, y],
-                ],
-              ],
-            )
-          : [[r]];
+        const right = rectangle ? Math.min(u, xmax) : u,
+          top = rectangle ? Math.min(v, ymax) : v;
+        const box: Ring = [
+          [x, y],
+          [right, y],
+          [right, top],
+          [x, top],
+          [x, y],
+        ];
+        const parts = !size ? [[r]] : rectangle ? [[box]] : clipping.intersection([r], [box]);
         const bucket: number[] = [];
         const adjacent = [...(i ? buckets.at(-1)! : []), ...(j ? buckets[buckets.length - nx]! : [])];
         for (const part of parts) {
+          if (cells.length >= 2048) invalid('Grid cell budget exceeded');
           const polygon = part[0]!,
             areaM2 = area(polygon),
             b = cells.length;
@@ -146,7 +160,7 @@ export function makeGrid(zones: RoomLayout['zones'], size?: number) {
     if (Math.abs(cells.slice(first).reduce((s, c) => s + c.areaM2, 0) - area(r)) > eps * area(r))
       invalid('Lost floor area');
   }
-  return { cells, faces, outlines };
+  return { cells, faces, outlines, cellBounds: cells.map((c) => bounds(c.polygon)) };
 }
 export function locate(cells: Cell[], p: Point2D & { zoneId: string }) {
   const i = cells.findIndex((cell) => {
@@ -163,14 +177,65 @@ export function locate(cells: Cell[], p: Point2D & { zoneId: string }) {
   });
   return i < 0 ? invalid('Location outside ' + p.zoneId) : i;
 }
-export function contacts(cells: Cell[], zoneId: string, pose: Pose | undefined, placed: Ring[]) {
+export function wallNormal(r: Ring, p: Point2D) {
+  for (let i = 1; i < r.length; i++) {
+    const a = r[i - 1]!,
+      b = r[i]!;
+    if (on(a, b, [p.xM, p.yM])) return (Math.atan2(a[0] - b[0], b[1] - a[1]) * 180) / Math.PI;
+  }
+  return null;
+}
+
+export function wallSpans(cells: Cell[], p: Point2D & { zoneId: string; widthM: number }, normal: number) {
+  const dx = Math.cos((normal * Math.PI) / 180),
+    dy = Math.sin((normal * Math.PI) / 180);
+  const spans: { cell: number; lo: number; hi: number }[] = [];
+  let total = 0;
+  cells.forEach(({ zoneId, polygon }, cell) => {
+    if (zoneId !== p.zoneId) return;
+    let prev: number | undefined;
+    for (const [x, y] of polygon) {
+      const u = x - p.xM,
+        v = y - p.yM;
+      if (Math.abs(u * dx + v * dy) > 1e-7) {
+        prev = undefined;
+        continue;
+      }
+      const at = v * dx - u * dy;
+      if (prev !== undefined) {
+        const lo = Math.max(-p.widthM / 2, Math.min(at, prev)),
+          hi = Math.min(p.widthM / 2, Math.max(at, prev));
+        if (hi - lo > 1e-10) {
+          spans.push({ cell, lo, hi });
+          total += hi - lo;
+        }
+      }
+      prev = at;
+    }
+  });
+  if (!spans.length || Math.abs(total - p.widthM) > 1e-7 * p.widthM) invalid('Port must fit the wall');
+  return spans;
+}
+
+export function contacts(
+  cells: Cell[],
+  cellBounds: ReturnType<typeof bounds>[],
+  zoneId: string,
+  pose: Pose | undefined,
+  placed: Ring[],
+) {
   const links: { cell: number; weight: number }[] = [];
   const ring = pose ? footprint(pose) : undefined;
+  const box = ring && bounds(ring);
   if (ring && placed.some((other) => overlap(ring, other) > eps)) invalid('Case footprints overlap');
   if (ring) placed.push(ring);
   let total = 0;
   cells.forEach((cell, i) => {
     if (cell.zoneId !== zoneId) return;
+    if (box) {
+      const b = cellBounds[i]!;
+      if (b.xmax < box.xmin || b.xmin > box.xmax || b.ymax < box.ymin || b.ymin > box.ymax) return;
+    }
     const a = ring ? overlap(cell.polygon, ring) : cell.areaM2;
     if (a <= eps) return;
     if (pose) {

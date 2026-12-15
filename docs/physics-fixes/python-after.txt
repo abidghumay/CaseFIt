@@ -1,0 +1,21 @@
+test_actual_inlet_matches_requested_mass_with_both_outlet_states (__main__.RunnerTest.test_actual_inlet_matches_requested_mass_with_both_outlet_states) ... ok
+test_cli_rejects_changed_snapshot_before_solve (__main__.RunnerTest.test_cli_rejects_changed_snapshot_before_solve) ... ok
+test_each_obstacle_must_resolve_even_when_area_errors_cancel (__main__.RunnerTest.test_each_obstacle_must_resolve_even_when_area_errors_cancel) ... ok
+test_full_turn_and_edge_ties (__main__.RunnerTest.test_full_turn_and_edge_ties) ... ok
+test_mean_is_fluid_cell_speed (__main__.RunnerTest.test_mean_is_fluid_cell_speed) ... ok
+test_mesh_acceptance_requires_two_stable_transitions (__main__.RunnerTest.test_mesh_acceptance_requires_two_stable_transitions) ... ok
+test_mesh_budget_and_nonconvergence_never_certify_a_field (__main__.RunnerTest.test_mesh_budget_and_nonconvergence_never_certify_a_field) ... ok
+test_mesh_comparison_detects_flow_reversal_and_ignores_solids (__main__.RunnerTest.test_mesh_comparison_detects_flow_reversal_and_ignores_solids) ... ok
+test_outlet_split_across_face_alignments (__main__.RunnerTest.test_outlet_split_across_face_alignments) ... ok
+test_parallel_results_match_serial_and_restore_budget (__main__.RunnerTest.test_parallel_results_match_serial_and_restore_budget) ... ok
+test_prescribed_supply_across_cell_edges (__main__.RunnerTest.test_prescribed_supply_across_cell_edges) ... ok
+test_repeated_lattice_is_not_refinement (__main__.RunnerTest.test_repeated_lattice_is_not_refinement) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 21.391s
+
+OK
+completed {'iterations': 5000, 'relativeChange': 6.289415354702034e-05, 'relativeFluxError': 0.00025615492880695276, 'maxObstacleAreaError': 0.0714285714285714, 'maxCentroidErrorM': 0.0, 'inletKgPerSM': 0.1920001525318159, 'eastKgPerSM': 0.10077211208698927, 'northKgPerSM': 0.09117885865942393, 'peakSpeedMs': 0.07946909649620022, 'relaxationTime': 0.77, 'meanSpeedMs': 0.02012994307745481, 'targetInletKgPerSM': 0.192, 'relativeInletError': 7.94436541242918e-07, 'inletGain': 0.995027319140022, 'westWidthM': 2.0, 'eastWidthM': 2.0, 'northWidthM': 2.0} 1.1408576000249013 seconds
+completed {'iterations': 5800, 'relativeChange': 8.413595918456586e-05, 'relativeFluxError': 0.0005121413676249103, 'maxObstacleAreaError': 2.220446049250313e-16, 'maxCentroidErrorM': 4.0997032870503885e-16, 'inletKgPerSM': 0.1919998228608162, 'eastKgPerSM': 0.10078477512140355, 'northKgPerSM': 0.09131337879127636, 'peakSpeedMs': 0.07937509594368841, 'relaxationTime': 0.8374999999999999, 'meanSpeedMs': 0.020090130410919033, 'targetInletKgPerSM': 0.192, 'relativeInletError': 9.225999154772859e-07, 'inletGain': 0.9958336223542598, 'westWidthM': 2.0000000000000004, 'eastWidthM': 2.0, 'northWidthM': 2.0} 1.9482247000269126 seconds
+completed {'iterations': 7200, 'relativeChange': 8.770349428974173e-05, 'relativeFluxError': 0.0005269819140193998, 'maxObstacleAreaError': 0.012571428571428456, 'maxCentroidErrorM': 2.0934566115783667e-16, 'inletKgPerSM': 0.19199984191199454, 'eastKgPerSM': 0.1002349451934476, 'northKgPerSM': 0.09186607716272917, 'peakSpeedMs': 0.0796342332354109, 'relaxationTime': 0.921875, 'meanSpeedMs': 0.020058316699052697, 'targetInletKgPerSM': 0.192, 'relativeInletError': 8.233750284050403e-07, 'inletGain': 0.9991499471830956, 'westWidthM': 2.0, 'eastWidthM': 2.0, 'northWidthM': 2.0} 3.431263999984367 seconds
+not_converged {'iterations': 200, 'relativeChange': 1.0, 'relativeFluxError': 0.7542743990203956, 'maxObstacleAreaError': 0.0714285714285714, 'maxCentroidErrorM': 0.0, 'inletKgPerSM': 0.19287240943526135, 'eastKgPerSM': 0.017645815739811166, 'northKgPerSM': 0.029747872981052755, 'peakSpeedMs': 0.07839119440741713, 'relaxationTime': 0.77, 'meanSpeedMs': 0.021624134057726434, 'targetInletKgPerSM': 0.192, 'relativeInletError': 0.004543799141986136, 'inletGain': 1.0, 'westWidthM': 2.0, 'eastWidthM': 2.0, 'northWidthM': 2.0} 0.0551125000056345 seconds

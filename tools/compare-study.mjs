@@ -4,14 +4,25 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as current from '@casefit/physics';
 
-const previous = process.argv[2] ? await import(pathToFileURL(resolve(process.argv[2])).href) : current;
+const previous = process.argv[2] ? await import(pathToFileURL(resolve(process.argv[2])).href) : null;
 const options = { mode: 'stress_test', steps: 97 };
 const rows = [];
+// Within one scientific version a performance edit must preserve the entire
+// result, including all typed arrays, rejected steps, hashes and risk flags.
+const exact =
+  previous?.ENHANCED_VERSION === current.ENHANCED_VERSION &&
+  previous?.ENGINE_VERSION === current.ENGINE_VERSION;
+const identical = { enhanced: 0, original: 0, isolated: 0, fine: 0 };
+function check(group, actual, expected) {
+  assert.deepStrictEqual(actual, expected);
+  identical[group]++;
+}
 let maxChangeRh = 0,
   maxChangeK = 0,
   maxMarginChangeK = 0,
   maxResidualKgS = 0;
 for (const open of [true, false]) {
+  const prior = previous?.galleryTrials(open);
   const original = current.galleryTrials(open, false);
   const enhanced = current.galleryTrials(open);
   for (const t of enhanced) {
@@ -34,7 +45,35 @@ for (const open of [true, false]) {
       peakK: r.status === 'completed' ? a.tempRangeK.max : null,
       marginK: a.surface.minMarginK,
       riskS: a.surface.firstRiskS,
+      luxHours: a.luxHours,
+      accepted: r.diagnostics.accepted,
+      rejected: r.diagnostics.rejected,
     };
+    if (previous) {
+      const trial = prior.find(
+        (q) => q.position === position && q.variant === variant && q.stress === stress,
+      );
+      const priorModel = previous.compile(trial.layout);
+      const old = previous.simulate(priorModel, trial.scenario, options);
+      if (exact) {
+        assert.deepStrictEqual(m, priorModel);
+        check('enhanced', r, old);
+      }
+      assert.equal(old.coverage.samples, 97);
+      assert.equal(old.coverage.completedS, 86400);
+      const series = old.cases['case-a'];
+      row.previous = {
+        runId: old.inputHash,
+        status: old.status,
+        peakRh: old.status === 'completed' ? series.rhRange.max : null,
+        peakK: old.status === 'completed' ? series.tempRangeK.max : null,
+        marginK: series.surface.minMarginK,
+        riskS: series.surface.firstRiskS,
+        luxHours: series.luxHours,
+        accepted: old.diagnostics.accepted,
+        rejected: old.diagnostics.rejected,
+      };
+    }
     if (stress === 'cold') {
       assert.equal(row.riskS, 0);
       assert.ok(row.marginK < 0);
@@ -42,19 +81,13 @@ for (const open of [true, false]) {
       const before = original.find(
         (o) => o.position === position && o.stress === stress && o.variant === variant,
       );
-      const oldModel = previous.compile(before.layout);
-      const old = previous.simulate(oldModel, before.scenario, options);
+      // Isolate lining/control effects with today's solver and weather. The
+      // separate previous column compares both complete, versioned pipelines.
+      const old = current.simulate(current.compile(before.layout), before.scenario, options);
+      if (exact)
+        check('original', old, previous.simulate(previous.compile(before.layout), before.scenario, options));
       assert.equal(old.status, 'completed');
-      const recompiled = current.compile(before.layout);
-      assert.equal(recompiled.inputHash, oldModel.inputHash);
-      for (const model of previous === current ? [recompiled] : [oldModel, recompiled]) {
-        const legacy = current.simulate(model, before.scenario, options);
-        assert.equal(legacy.status, old.status);
-        assert.equal(legacy.inputHash, old.inputHash);
-        for (const k of ['tempK', 'humidityRatio', 'rhFraction'])
-          assert.deepEqual(legacy.cases['case-a'][k], old.cases['case-a'][k]);
-      }
-      row.before = {
+      row.withoutLiningOrLocalControl = {
         runId: old.inputHash,
         peakRh: old.cases['case-a'].rhRange.max,
         peakK: old.cases['case-a'].tempRangeK.max,
@@ -70,6 +103,8 @@ for (const open of [true, false]) {
             if (change === 'thermalLining') delete candidate.environment.linings[0].buffer;
           }
           const component = current.simulate(current.compile(candidate), scenario, options);
+          if (exact)
+            check('isolated', component, previous.simulate(previous.compile(candidate), scenario, options));
           assert.equal(component.status, 'completed');
           const series = component.cases['case-a'];
           row.isolated[change] = {
@@ -79,6 +114,12 @@ for (const open of [true, false]) {
           };
         }
         const fine = current.simulate(m, scenario, { ...options, maxStepSeconds: 15 });
+        if (exact)
+          check(
+            'fine',
+            fine,
+            previous.simulate(previous.compile(layout), scenario, { ...options, maxStepSeconds: 15 }),
+          );
         assert.equal(fine.status, 'completed');
         const b = fine.cases['case-a'];
         maxChangeRh = Math.max(maxChangeRh, Math.abs(a.rhRange.max - b.rhRange.max));
@@ -92,15 +133,20 @@ for (const open of [true, false]) {
 assert.ok(maxResidualKgS < 1e-7);
 // Numerical regression bounds for these synthetic fixtures, in RH fraction and K.
 assert.ok(maxChangeRh < 0.0001 && maxChangeK < 0.01 && maxMarginChangeK < 0.01);
-assert.equal(rows.filter((r) => r.before).length, 100);
+assert.equal(rows.filter((r) => r.withoutLiningOrLocalControl).length, 100);
+if (previous) assert.equal(new Set(rows.map((r) => r.previous.runId)).size, 120);
 assert.equal(rows.filter((r) => r.riskS !== null).length, 20);
 assert.equal(rows.length, 120);
+if (exact) assert.deepStrictEqual(identical, { enhanced: 120, original: 100, isolated: 60, fine: 20 });
 assert.equal(new Set(rows.map((r) => r.runId)).size, rows.length);
 console.log(
   JSON.stringify(
     {
-      previous: process.argv[2] ? 'preserved build' : 'current solver with legacy settings',
-      matched: rows.filter((r) => r.before).length,
+      previous: previous?.ENHANCED_VERSION ?? null,
+      current: current.ENHANCED_VERSION,
+      paired: rows.filter((r) => r.previous).length,
+      identical: exact ? identical : undefined,
+      matched: rows.filter((r) => r.withoutLiningOrLocalControl).length,
       risk: rows.filter((r) => r.riskS !== null).length,
       maxResidualKgS,
       referenceStepComparison: { maxChangeRh, maxChangeK, maxMarginChangeK },

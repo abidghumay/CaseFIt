@@ -3,25 +3,26 @@ import aOpen from '../app/ui/public/airflow/A-open.json';
 import bOpen from '../app/ui/public/airflow/B-open.json';
 import aClosed from '../app/ui/public/airflow/A-closed.json';
 import bClosed from '../app/ui/public/airflow/B-closed.json';
-import { gallery, checkAirflow, airflowSnapshot } from '@casefit/physics';
+import { compile, galleryInputs, gallery, checkAirflow, airflowSnapshot } from '@casefit/physics';
 
 describe('CFD consistency', () => {
   const opts = { revision: 1, candidateId: 'A', planeM: 1, effectiveViscosityM2S: 0.02 };
   const { snapshot } = gallery('A', true);
   it('preserves the original obstacle when the editor moves the model', () => {
     const g = gallery('A', true);
-    g.model.cases[0]!.pose!.yM = 1.5;
+    const { layout } = galleryInputs('A', true);
+    layout.environment!.placements![0]!.yM = 1.5;
     expect(g.snapshot.obstacles[0]!.yM).toBe(4);
     expect(checkAirflow(g.snapshot, aOpen).field).toBeTruthy();
-    expect(checkAirflow(airflowSnapshot(g.model, g.scenario, opts), aOpen).field).toBeNull();
+    expect(checkAirflow(airflowSnapshot(compile(layout), g.scenario, opts), aOpen).field).toBeNull();
   });
   it('rejects a changed snapshot body retaining its old ID', () => {
     expect(checkAirflow({ ...snapshot, revision: 2 }, aOpen).field).toBeNull();
   });
   it('declines an inactive supply', () => {
-    const g = gallery('A', true);
-    g.model.vents[0]!.schedule = [{ startS: 1, endS: 25, fraction: 1 }];
-    expect(() => airflowSnapshot(g.model, g.scenario, opts)).toThrow(/supply/i);
+    const { layout, scenario } = galleryInputs('A', true);
+    layout.environment!.vents![0]!.schedule = [{ startS: 1, endS: 25, fraction: 1 }];
+    expect(() => airflowSnapshot(compile(layout), scenario, opts)).toThrow(/supply/i);
   });
   it('declines a scenario from a different model', () => {
     const g = gallery('A', true);

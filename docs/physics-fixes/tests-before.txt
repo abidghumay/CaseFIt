@@ -1,0 +1,17 @@
+
+> casefit@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 .
+
+ ✓ tests/lining.test.ts (9 tests) 46ms
+ ✓ tests/shared-integration.test.ts (6 tests) 38ms
+ ✓ tests/airflow-snapshots.test.ts (23 tests) 190ms
+ ✓ tests/physics.test.ts (20 tests) 380ms
+ ✓ tests/robustness.test.ts (6 tests) 467ms
+
+ Test Files  5 passed (5)
+      Tests  64 passed (64)
+   Start at  01:04:53
+   Duration  1.79s (transform 1.03s, setup 0ms, collect 2.52s, tests 1.12s, environment 1ms, prepare 2.32s)

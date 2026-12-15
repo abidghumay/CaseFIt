@@ -125,6 +125,7 @@ def solve(spec, dx, limit=20000, channel=False):
     x, y = (np.arange(w)+.5)*dx, (np.arange(h)+.5)*dx
     xx, yy = np.meshgrid(x, y)
     solid = np.zeros((h, w), dtype=np.bool_)
+    max_area_error = max_centroid_error = 0.
     if len(spec["obstacles"]) > 512:
         raise ValueError("Too many CFD obstacles")
     for b in spec["obstacles"]:
@@ -145,6 +146,8 @@ def solve(spec, dx, limit=20000, channel=False):
                 or mask[[0,-1], :].any()):
             raise ValueError("Overlapping, unresolved or boundary-touching obstacle")
         solid |= mask
+        max_area_error = max(max_area_error, abs(mask.sum()*dx**2/(bw*bd)-1))
+        max_centroid_error = max(max_centroid_error, math.hypot(px[mask].mean(), py[mask].mean()))
 
     def opening(axis, obj):
         centre, span = obj["centreM"], obj["widthM"]
@@ -211,6 +214,7 @@ def solve(spec, dx, limit=20000, channel=False):
     def flux(q):
         return float(q * scale * dx * 1.2)
     summary = dict(iterations=iterations, relativeChange=change, relativeFluxError=defect,
+                   maxObstacleAreaError=float(max_area_error), maxCentroidErrorM=max_centroid_error,
                    inletKgPerSM=flux(incoming), eastKgPerSM=flux(right), northKgPerSM=flux(top),
                    peakSpeedMs=peak*scale, relaxationTime=tau,
                    meanSpeedMs=float(np.hypot(velocity[:,:,0], velocity[:,:,1])[~solid].mean()*scale))

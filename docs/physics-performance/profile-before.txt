@@ -1,0 +1,34 @@
+┌─────────────────────────────────────────────┬────────┐
+│ (index)                                     │ Values │
+├─────────────────────────────────────────────┼────────┤
+│ rates balances.js                           │ 1885   │
+│ airflow airflow.js                          │ 1666   │
+│ simulate simulator.js                       │ 470    │
+│ distribute airflow.js                       │ 447    │
+│ lighting lighting.js                        │ 404    │
+│ record simulator.js                         │ 249    │
+│ solvePressure airflow.js                    │ 239    │
+│ evaluate airflow.js                         │ 225    │
+│ (garbage collector)                         │ 221    │
+│ saturationVaporPressurePa psychrometrics.js │ 207    │
+│ stableStep balances.js                      │ 167    │
+│ sunCoords index.js                          │ 112    │
+│ stage simulator.js                          │ 103    │
+│ midpoint simulator.js                       │ 68     │
+│ (program)                                   │ 59     │
+│  lighting.js                                │ 57     │
+│ forcing simulator.js                        │ 56     │
+│ azimuth index.js                            │ 41     │
+│ altitude index.js                           │ 31     │
+│ now                                         │ 31     │
+│  [eval1]                                    │ 28     │
+│ _parse types.js                             │ 27     │
+│ root airflow.js                             │ 17     │
+│ rollingSwing metrics.js                     │ 17     │
+│ compileSourceTextModule utils               │ 16     │
+│ open                                        │ 13     │
+│ series metrics.js                           │ 13     │
+│ internalModuleStat                          │ 12     │
+│ canonicalStringify version.js               │ 12     │
+│ lstat                                       │ 10     │
+└─────────────────────────────────────────────┴────────┘

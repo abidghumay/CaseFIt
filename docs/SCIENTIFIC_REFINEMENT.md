@@ -47,7 +47,7 @@ const lining = {
 - Heat into the lining is conductance times the air-to-lining temperature difference. The case loses the same heat. Water uptake per second is the difference between equilibrium and stored water divided by the response time. Equilibrium water is `kgPerRh` times RH at the lining temperature and case vapour pressure, bounded to the storage interval. RH is a fraction. At 48%, this example starts with 9.6 g of stored water.
 - Case vapour loses the amount stored. Uptake heats the lining at an assumed 2.5 MJ/kg. Release reverses both signs. The tests check total water and simplified sensible plus latent energy in a sealed case. A dynamic buffer cannot also use a nonzero `sorbentBufferFactor`. This project uses a single first-order storage model. The [EnergyPlus moisture storage reference](https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/effective-moisture-penetration-depth-empd.html) gives context for the coupling between moisture and heat.
 - Set `rhControl: 'local'` on equipment with an RH target to compute its target humidity ratio at each local air temperature. Default control uses the temperature setpoint. Supply, heating, cooling and water rates are still bounded. External supply energy remains unknown.
-- The package selects `-multizone.2` for lining or local control and retains `-multizone.1` for default inputs. Set the scenario version from the compiled model. Shared contract validators do not preserve these extensions.
+- The package selects `-multizone.4` for lining or local control and `-multizone.3` for default inputs. Set the scenario version from the compiled model. Shared contract validators do not preserve these extensions.
 
 ## Surface screen and numerical checks
 
@@ -76,7 +76,7 @@ node tools/offline-twin.mjs
 python tools/check_twin.py
 ```
 
-The comparison uses the current solver with legacy settings unless a saved build is supplied as the first argument. For a true revision comparison, pass the same saved physics `index.js` to both Node tools and keep its other modules beside it. The comparison checks the older compiled models as well as recompilation with the current compiler. It reports all 120 trials, the 100 matched results and separate effects of local control, thermal lining and buffered lining for the 20 matched references. For those references it reduces the maximum internal step from 60 to 15 seconds and checks peak RH within 0.01 percentage points, peak temperature and surface margin within 0.01 K. These are project regression bounds for this fixture.
+The study runs 120 trials. The 100 supported comparisons include the current solver without the extra lining and local control in `withoutLiningOrLocalControl`. To compare full revisions, pass the same saved physics `index.js` to both Node tools as their first argument and keep its other modules beside it. The baseline must export `galleryTrials`. Both solvers use their own compiler, weather and model version. Each paired row includes a `previous` result. For 20 supported references the script also isolates the three modelling changes and reduces the maximum step from 60 to 15 seconds. It checks peak RH within 0.01 percentage points, peak temperature and surface margin within 0.01 K. These are project regression bounds for this fixture.
 
 ## Airflow refinement
 
@@ -91,7 +91,7 @@ The gallery tries 0.125, 0.10, 0.08, 0.0625 and, if needed, 0.05 m. At least fou
 | Mean speed relative to finer grid | 3% |
 | Relative L2 of the velocity vectors over common fluid | 10% |
 
-The velocity comparison partitions both grids at their combined cell edges, weights by overlap area and excludes solids on either grid. The final solid area must also agree with the specified total within 3%. These checks provide a practical stopping rule. They cannot establish the continuum solution or validate the venue. A failed study produces `mesh_unresolved`, a reason and no usable velocity arrays.
+Both integer lattice dimensions must increase at every refinement. The velocity comparison partitions both grids at their combined cell edges, weights by overlap area and excludes solids on either grid. The final total and each individual obstacle area must agree with the specified values within 3%. Every centroid must be within half a cell diagonal of its specified position. These checks provide a practical stopping rule. They cannot establish the continuum solution or validate the venue. An unresolved study produces `mesh_unresolved`, a reason and no usable velocity arrays.
 
 The gallery command writes refined fields under `tools/cfd/runs` and updates [the small UI report](../app/ui/src/mesh-study.json). The displayed 0.10 m fields remain unchanged because they represent the case dimensions and openings exactly. The UI checks snapshot identity, solver version and displayed share before attaching a report. It warns when the A–B gap is smaller than the share span across tested grids. For a closed outlet, inspect the velocity change because the north fraction is identically zero.
 

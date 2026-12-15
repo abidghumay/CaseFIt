@@ -6,14 +6,27 @@ import {
   type RoomLayout,
 } from '@casefit/contracts';
 import type { Ring } from 'polygon-clipping';
-import { area, contacts, locate, makeGrid } from './geometry.js';
+import { area, contacts, locate, makeGrid, wallSpans, wallNormal } from './geometry.js';
+import { layoutBudget, nowMs } from './budget.js';
 import { EnvironmentSchema, invalid, parse, type PhysicalLayout } from './inputs.js';
 
-export const ENGINE_VERSION = PHYSICS_ENGINE_VERSION + '-multizone.1';
-export const ENHANCED_VERSION = PHYSICS_ENGINE_VERSION + '-multizone.2';
+export const ENGINE_VERSION = PHYSICS_ENGINE_VERSION + '-multizone.3';
+export const ENHANCED_VERSION = PHYSICS_ENGINE_VERSION + '-multizone.4';
+
+const compiled = new WeakSet<object>();
+function freezeTree(value: unknown) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
+  for (const child of Object.values(value)) freezeTree(child);
+  Object.freeze(value);
+}
+export function requireCompiled(model: object) {
+  if (!compiled.has(model)) invalid('Compile the original layout in this process before use');
+}
 
 // Scope this factory to one search job. No global cache or shared mutable state.
 export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
+  layoutBudget({ zones: input });
+  if (cellSizeM !== undefined && !(Number.isFinite(cellSizeM) && cellSizeM > 0)) invalid('Invalid cell size');
   const zones = parse(RoomLayoutSchema, {
     layoutId: 'geometry',
     venueName: 'geometry',
@@ -21,14 +34,35 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
     objects: [],
     cases: [],
   }).zones;
+  const configure = venue(zones, cellSizeM);
+  return (layout: PhysicalLayout) => configure(parseLayout(layout));
+}
+
+function parseLayout(layout: PhysicalLayout) {
+  const deadline = nowMs() + 5000;
+  layoutBudget(layout);
+  const data = parse(RoomLayoutSchema, layout);
+  const env = parse(EnvironmentSchema, layout.environment ?? {});
+  return { data, env, deadline };
+}
+
+function venue(zones: RoomLayout['zones'], cellSizeM?: number) {
   const key = computeCanonicalHash({ zones, cellSizeM });
   const grid = makeGrid(zones, cellSizeM);
-  return (layout: PhysicalLayout) => {
-    const data = parse(RoomLayoutSchema, layout);
-    const env = parse(EnvironmentSchema, layout.environment ?? {});
-    if (computeCanonicalHash({ zones: data.zones, cellSizeM: env.cellSizeM }) !== key)
+  return ({ data, env, deadline }: ReturnType<typeof parseLayout>) => {
+    const devices = [...env.sources, ...env.equipment, ...env.lights, ...env.vents, ...env.openings];
+    if (
+      devices.length > 4096 ||
+      devices.reduce((n, d) => n + (d.schedule?.length ?? 0), 0) > 20_000 ||
+      grid.cells.length * (data.cases.length + devices.length) > 500_000
+    )
+      invalid('Contact or device budget exceeded');
+    if (data.zones !== zones && computeCanonicalHash({ zones: data.zones, cellSizeM: env.cellSizeM }) !== key)
       invalid('Venue changed. Prepare it again.');
-    const { cells, faces, outlines } = JSON.parse(JSON.stringify(grid)) as typeof grid;
+    // Only air volume changes on placement. The shared polygons and faces
+    // are recursively frozen before the first model leaves this closure.
+    const { faces, outlines } = grid;
+    const cells = grid.cells.map((cell) => ({ ...cell }));
     const zone = (id: string) => zones.find((z) => z.zoneId === id) ?? invalid('Unknown room ' + id);
     const unique = (a: string[]) => {
       if (new Set(a).size !== a.length) invalid('Duplicate environment ID');
@@ -59,6 +93,7 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
     });
     const placed: Ring[] = [];
     const cases = data.cases.map((c) => {
+      if (nowMs() > deadline) invalid('Layout deadline exceeded');
       const pose = env.placements.find((p) => p.caseId === c.caseId);
       if (
         pose &&
@@ -71,7 +106,7 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
       return {
         ...c,
         pose,
-        contacts: contacts(cells, c.zoneId, pose, placed),
+        contacts: contacts(cells, grid.cellBounds, c.zoneId, pose, placed),
         leakagePerSecond: achToPerSecond(c.leakageAch),
         sorbentBufferFactor: c.sorbentBufferFactor ?? 0,
       };
@@ -120,13 +155,25 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
         (o.toZoneId && o.sillM + o.heightM > zone(o.toZoneId).ceilingHeightM)
       )
         invalid('Opening above ceiling');
-      return { ...attach(o), other: o.toZoneId ? locate(cells, { ...o, zoneId: o.toZoneId }) : -1 };
+      const spans = wallSpans(cells, o, o.normalDeg);
+      const other = o.toZoneId
+        ? wallSpans(cells, { ...o, zoneId: o.toZoneId }, o.normalDeg)
+        : [{ cell: -1, lo: -width / 2, hi: width / 2 }];
+      // Intersect both sides in a common tangential coordinate, including
+      // doors where the two rooms have different cell boundaries.
+      const paths = spans.flatMap((a) =>
+        other.flatMap((b) => {
+          const length = Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo);
+          return length > 1e-10 ? [{ cell: a.cell, other: b.cell, weight: length / width }] : [];
+        }),
+      );
+      return { ...attach(o), paths, other: o.toZoneId ? locate(cells, { ...o, zoneId: o.toZoneId }) : -1 };
     });
     const modelVersion =
       linings.length || env.equipment.some((u) => u.rhControl === 'local')
         ? ENHANCED_VERSION
         : ENGINE_VERSION;
-    return {
+    const model = {
       modelVersion,
       inputHash: computeCanonicalHash({ layout: data, env, version: modelVersion }),
       linings,
@@ -140,16 +187,30 @@ export function prepareVenue(input: RoomLayout['zones'], cellSizeM?: number) {
       openings,
       sources: env.sources.map(attach),
       lights: env.lights.map(attach),
-      vents: env.vents.map(attach),
+      vents: env.vents.map((v) => {
+        const normal = wallNormal(
+          outlines[zones.findIndex((z) => z.zoneId === v.zoneId)] ?? invalid('Unknown vent zone'),
+          v,
+        );
+        const point = attach(v);
+        const ports =
+          normal === null
+            ? [{ cell: point.cell, weight: 1 }]
+            : wallSpans(cells, v, normal).map((p) => ({ cell: p.cell, weight: (p.hi - p.lo) / v.widthM }));
+        return { ...point, ports };
+      }),
       equipment: env.equipment.map(attach),
     };
+    if (nowMs() > deadline) invalid('Layout deadline exceeded');
+    freezeTree(model);
+    compiled.add(model);
+    return model;
   };
 }
 
 export function compile(layout: PhysicalLayout) {
-  const parsed = parse(RoomLayoutSchema, layout);
-  const env = parse(EnvironmentSchema, layout.environment ?? {});
-  return prepareVenue(parsed.zones, env.cellSizeM)(layout);
+  const parsed = parseLayout(layout);
+  return venue(parsed.data.zones, parsed.env.cellSizeM)(parsed);
 }
 
 export type PhysicsModel = ReturnType<typeof compile>;

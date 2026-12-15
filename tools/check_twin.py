@@ -43,10 +43,18 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         page.on("request", lambda req: workers.append(req.url) if "study.worker-" in req.url else None)
         page.on("request", lambda req: fields.append(req.url) if "/airflow/" in req.url else None)
         page.on("pageerror", lambda err: errors.append(str(err)))
+        previews = []
+        page.on("worker", lambda w: previews.append(w.url) if "preview.worker" in w.url else None)
         page.set_default_timeout(8000)
         page.goto(f"http://127.0.0.1:{server.server_port}/#physics")
         page.wait_for_load_state("networkidle")
         page.get_by_text("CFD snapshot matched",exact=False).wait_for()
+        page.get_by_text("First sample above 55% at 32 h 21 min").wait_for()
+        assert previews, "Preview and experiment must run in workers"
+        page.get_by_label("Room humidity").fill("80")
+        page.get_by_label("Room humidity").fill("50")
+        page.get_by_text("No crossing in 96 h").wait_for()
+        page.get_by_label("Room humidity").fill("65")
         page.screenshot(path=str(out/"room.png"),full_page=True)
         page.get_by_text("First sample above 55% at 32 h 21 min").wait_for()
         page.get_by_label("Air exchanges per day").press("Home")
@@ -59,7 +67,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
                 page.get_by_label("North window").select_option(setting)
                 page.get_by_role("button",name="Airflow").click()
                 page.get_by_text("Saved 2D CFD",exact=False).wait_for()
-                assert "matched" in page.get_by_role("status").inner_text()
+                page.get_by_text("CFD snapshot matched",exact=False).wait_for()
         page.screenshot(path=str(out/"airflow.png"),full_page=True)
         assert len(fields) == len(set(fields)) == 4, fields
         page.get_by_text("Mesh sensitivity", exact=False).first.wait_for()
@@ -82,6 +90,16 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         page.screenshot(path=str(out/"mobile.png"),full_page=True)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors
+        # A structurally valid but differently encoded field must fail its
+        # build pin. The independent room preview must remain available.
+        altered = (dist/"airflow/A-open.json").read_text().replace('{"status"', '{ "status"', 1)
+        assert altered != (dist/"airflow/A-open.json").read_text()
+        page.route("**/airflow/A-open.json",lambda route: route.fulfill(body=altered, content_type="application/json"))
+        page.reload()
+        page.get_by_text("Unverified CFD artifact",exact=False).wait_for()
+        assert page.get_by_role("button",name="Airflow").is_disabled()
+        assert page.get_by_role("button",name="Humidity").is_enabled()
+        page.unroute("**/airflow/A-open.json")
         page.context.set_offline(True)
         page.goto((root.parent / "CaseFit-Twin.html").as_uri())
         page.get_by_text("CFD snapshot matched",exact=False).wait_for()

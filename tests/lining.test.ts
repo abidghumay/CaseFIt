@@ -37,26 +37,27 @@ function trial(layout: PhysicalLayout, rh = 0.3, dt = 1500, steps = 2) {
   );
 }
 describe('additional lining and moisture balance', () => {
-  it('still runs a previously compiled model without a linings collection', () => {
+  it('requires rebuilding serialized legacy state from its original layout', () => {
     const l = isolated();
     l.environment = {};
-    const model = compile(l);
+    const model = structuredClone(compile(l));
     Reflect.deleteProperty(model, 'linings');
-    const run = simulate(
-      model,
-      {
-        scenarioId: 'legacy',
-        modelVersion: model.modelVersion,
-        timestepSeconds: 60,
-        seed: 0,
-        unsupportedConditions: [],
-        provenance: 'stress_test',
-        weather: [],
-      },
-      { mode: 'interactive_preview', steps: 2 },
-    );
-    expect(run.status).toBe('completed');
-    expect(run.cases['case-a']!.surface).toBeNull();
+    const run = () =>
+      simulate(
+        model,
+        {
+          scenarioId: 'legacy',
+          modelVersion: model.modelVersion,
+          timestepSeconds: 60,
+          seed: 0,
+          unsupportedConditions: [],
+          provenance: 'stress_test',
+          weather: [],
+        },
+        { mode: 'interactive_preview', steps: 2 },
+      );
+    expect(run).toThrow(/compile/i);
+    expect(trial(l).cases['case-a']!.surface).toBeNull();
   });
   it('resolves a two-body thermal transient and conserves heat', () => {
     const a = trial(isolated()).cases['case-a']!;

@@ -38,7 +38,18 @@ export function series(id: string, steps: number, hasLight: boolean): CaseTimeSe
 
 // Maximum range across reported samples separated by at most 24 hours.
 export function rollingSwing(a: Float64Array, dt: number) {
-  if ((a.length - 1) * dt < 86400 || dt > 86400) return null;
+  const duration = (a.length - 1) * dt;
+  if (duration < 86400 || dt > 86400) return null;
+  // A single reporting day has one window and needs no sliding queues.
+  if (duration === 86400) {
+    let min = Infinity,
+      max = -Infinity;
+    for (let i = 0; i < a.length; i++) {
+      min = Math.min(min, a[i]!);
+      max = Math.max(max, a[i]!);
+    }
+    return max - min;
+  }
   const low: number[] = [],
     high: number[] = [];
   let lo = 0,

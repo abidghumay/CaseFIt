@@ -47,6 +47,9 @@ def refine(spec, spacings=DEFAULT, limit=30000, min_levels=3):
             any(not math.isfinite(dx) or dx <= 0 for dx in spacings) or
             any(x <= y for x, y in zip(spacings, spacings[1:]))):
         raise ValueError("Use 3–8 strictly decreasing positive mesh spacings")
+    grids = [(round(spec["widthM"]/dx), round(spec["heightM"]/dx)) for dx in spacings]
+    if any(c <= a or d <= b for (a, b), (c, d) in zip(grids, grids[1:])):
+        raise ValueError("Each level must use a distinct, finer lattice on both axes")
     levels = []
     report = dict(snapshotId=spec["snapshotId"], solver="D2Q9-BGK-2", levels=levels,
                   limits=LIMITS, reason=None, requested=list(spacings), minLevels=min_levels)
@@ -63,6 +66,8 @@ def refine(spec, spacings=DEFAULT, limit=30000, min_levels=3):
             level = dict(dxM=dx, cells=field["nx"]*field["ny"], iterations=d["iterations"],
                          share=d["northKgPerSM"]/outlet, mean=d["meanSpeedMs"],
                          peak=d["peakSpeedMs"], solidM2=sum(field["solid"])*dx**2,
+                         maxObstacleAreaError=d["maxObstacleAreaError"],
+                         maxCentroidErrorM=d["maxCentroidErrorM"],
                          massError=d["relativeFluxError"], supplyError=d["relativeInletError"])
             if previous is not None:
                 last = levels[-1]
@@ -75,6 +80,8 @@ def refine(spec, spacings=DEFAULT, limit=30000, min_levels=3):
             levels.append(level)
             # A stable split alone cannot qualify an unresolved obstacle.
             if (len(levels) >= min_levels and consecutive >= 2 and
+                    level["maxObstacleAreaError"] <= .03 + 1e-10 and
+                    level["maxCentroidErrorM"] <= dx/math.sqrt(2) + 1e-10 and
                     abs(level["solidM2"]-area) <= .03*area + 1e-10):
                 field.pop("seconds", None)
                 field["refinement"] = report
@@ -84,7 +91,8 @@ def refine(spec, spacings=DEFAULT, limit=30000, min_levels=3):
             report["reason"] = f"Grid {dx:g} m: {exc}"
             break
     if report["reason"] is None:
-        report["reason"] = "Budget exhausted without two stable transitions and final area within 3%"
+        report["reason"] = ("Need two stable transitions, 3% area agreement per obstacle "
+                            "and centroid errors within half a cell diagonal")
     return dict(status="mesh_unresolved", snapshotId=spec["snapshotId"], refinement=report)
 
 

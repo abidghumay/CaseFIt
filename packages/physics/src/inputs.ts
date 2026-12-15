@@ -21,11 +21,17 @@ export type Schedule = z.infer<typeof schedule>;
 // A missing schedule means always on. Intervals are half open and relative to run start.
 export function level(s: Schedule, seconds: number) {
   if (!s) return 1;
-  for (const interval of s) {
-    if (seconds < interval.startS) break;
-    if (seconds < interval.endS) return interval.fraction;
+  // A rejected midpoint trial can move backwards. Search the sorted ends
+  // without mutable cursors shared between simulations.
+  let lo = 0,
+    hi = s.length;
+  while (lo < hi) {
+    const j = (lo + hi) >>> 1;
+    if (s[j]!.endS <= seconds) lo = j + 1;
+    else hi = j;
   }
-  return 0;
+  const interval = s[lo];
+  return interval && interval.startS <= seconds ? interval.fraction : 0;
 }
 
 const pose = point.extend({

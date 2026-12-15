@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
+import { writeFileSync } from 'node:fs';
+import * as current from '@casefit/physics';
 import { createSharedIntegrationFixture } from '@casefit/contracts';
 import { compile, prepareVenue, simulate, gallery, galleryTrials } from '@casefit/physics';
 
@@ -39,9 +41,14 @@ const configure = prepareVenue(layout.zones, 2);
 const benchmark = compile(layout);
 const options = { steps: 97, mode: 'interactive_preview' };
 const four = { model: benchmark, scenario: { ...demo.scenario, initialCases: [] } };
-const baseline = process.argv[2]
-  ? (await import(pathToFileURL(resolve(process.argv[2])).href)).simulate
-  : null;
+const previous = process.argv[2] ? await import(pathToFileURL(resolve(process.argv[2])).href) : null;
+const baseline = previous?.simulate;
+const priorDemo = previous?.gallery('A', true);
+const priorFour = previous && {
+  model: previous.compile(layout),
+  scenario: { ...priorDemo.scenario, initialCases: [] },
+};
+const priorConfigure = previous?.prepareVenue(layout.zones, 2);
 const runs = 30;
 const warmups = 6;
 const timings = {};
@@ -73,21 +80,66 @@ function measure(name, current, previous) {
 }
 const run = (solver, fixture) => solver(fixture.model, fixture.scenario, options);
 console.log(process.version, 'ms,', warmups, 'warmups followed by', runs, 'measured runs per version');
-measure('compile', () => compile(layout));
-measure('place', () => configure(layout));
-for (const [name, fixture] of [
-  ['24h four cases', four],
-  ['24h gallery A open', demo],
+measure('compile', () => compile(layout), previous && (() => previous.compile(layout)));
+measure('place', () => configure(layout), previous && (() => priorConfigure(layout)));
+for (const [name, fixture, old] of [
+  ['24h four cases', four, priorFour],
+  ['24h gallery A open', demo, priorDemo],
 ]) {
-  measure(name, () => run(simulate, fixture), baseline && (() => run(baseline, fixture)));
+  measure(name, () => run(simulate, fixture), baseline && (() => run(baseline, old)));
 }
-// Measure the additional work separately. The old engine cannot represent a lining.
+// Each revision compiles its own layout and uses its own versioned weather.
 const study = galleryTrials(true).find(
   (t) => t.position === 'A' && t.stress === 'normal' && t.variant === 'reference',
 );
 const enhanced = { model: compile(study.layout), scenario: study.scenario };
-measure('24h A with lining + local RH', () => run(simulate, enhanced));
+const priorStudy = previous
+  ?.galleryTrials(true)
+  .find((t) => t.position === 'A' && t.stress === 'normal' && t.variant === 'reference');
+const priorEnhanced = previous && {
+  model: previous.compile(priorStudy.layout),
+  scenario: priorStudy.scenario,
+};
+measure(
+  '24h A with lining + local RH',
+  () => run(simulate, enhanced),
+  previous && (() => run(baseline, priorEnhanced)),
+);
+const schedule = Array.from({ length: 2048 }, (_, i) => ({ startS: 2 * i, endS: 2 * i + 1, fraction: 0.5 }));
+function sweep(engine) {
+  let total = 0;
+  for (let i = 0; i < 4096; i++) total += engine.level(schedule, i);
+  assert.equal(total, 1024);
+}
+measure(
+  '4096 schedule lookups',
+  () => {
+    sweep(current);
+    return {};
+  },
+  previous &&
+    (() => {
+      sweep(previous);
+      return {};
+    }),
+);
 console.table(timings);
+if (process.argv[3])
+  writeFileSync(
+    process.argv[3],
+    JSON.stringify(
+      {
+        node: process.version,
+        previous: previous?.ENHANCED_VERSION,
+        current: current.ENHANCED_VERSION,
+        runs,
+        warmups,
+        timings,
+      },
+      null,
+      2,
+    ),
+  );
 
 if (baseline) {
   const limits = {
@@ -105,17 +157,19 @@ if (baseline) {
     maxima[k] = Math.max(maxima[k], Math.abs(a - b));
   }
   const checks = {};
-  for (const [name, fixture] of Object.entries({
-    four,
-    A: demo,
-    B: gallery('B', true),
-    A_closed: gallery('A', false),
-    B_closed: gallery('B', false),
-    outage: gallery('A', true, true),
-  })) {
-    const before = run(baseline, fixture),
+  for (const [name, pos, open, outage] of [
+    ['four'],
+    ['A', 'A', true],
+    ['B', 'B', true],
+    ['A_closed', 'A', false],
+    ['B_closed', 'B', false],
+    ['outage', 'A', true, true],
+  ]) {
+    const fixture = pos ? gallery(pos, open, outage) : four;
+    const before = run(baseline, pos ? previous.gallery(pos, open, outage) : priorFour),
       after = run(simulate, fixture);
     assert.equal(after.status, 'completed');
+    if (current.ENGINE_VERSION === previous.ENGINE_VERSION) assert.deepStrictEqual(after, before);
     assert.equal(after.status, before.status);
     assert.deepEqual(after.timestampsS, before.timestampsS);
     assert.deepEqual(after.validityFlags, before.validityFlags);
@@ -152,10 +206,17 @@ if (baseline) {
       lightingUpdates: d.lightingUpdates,
       solves: d.distributionSolves,
       reuses: d.distributionReuses,
+      stageSolves: d.stageDistributionSolves,
+      stageReuses: d.stageDistributionReuses,
       maxResidualKgS: d.maxDryAirResidualKgS,
     };
   }
   console.table(checks);
   console.log('Maximum absolute changes', maxima);
-  for (const k in limits) assert.ok(maxima[k] <= limits[k], k + ' changed beyond comparison tolerance');
+  // Changed equations and weather intentionally produce different values.
+  for (const k in limits) {
+    assert.ok(Number.isFinite(maxima[k]));
+    if (current.ENGINE_VERSION === previous.ENGINE_VERSION)
+      assert.ok(maxima[k] <= limits[k], k + ' changed beyond comparison tolerance');
+  }
 }

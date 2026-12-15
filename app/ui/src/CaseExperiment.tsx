@@ -1,49 +1,13 @@
-import { useMemo, useState } from 'react';
-import { createSharedIntegrationFixture } from '@casefit/contracts';
-import { compile, humidityRatioFromTRH, simulate } from '@casefit/physics';
-
+import { useState } from 'react';
+import { usePreview } from './usePreview.js';
 // A controlled experiment, independent of the spatial gallery above.
 export function CaseExperiment() {
   const [leak, setLeak] = useState(0.3);
   const [ambient, setAmbient] = useState(65);
-  const experiment = useMemo(() => {
-    const { layout } = createSharedIntegrationFixture().plan;
-    const first = layout.cases[0]!;
-    const T = 293.15;
-    const model = compile({
-      ...layout,
-      objects: [],
-      cases: [{ ...first, leakageAch: leak / 24 }],
-      zones: layout.zones.map((z) => ({
-        ...z,
-        baselineTempK: T,
-        baselineHumidityRatio: humidityRatioFromTRH(T, ambient / 100),
-      })),
-      environment: { rooms: [{ zoneId: first.zoneId, prescribed: true }] },
-    });
-    const result = simulate(
-      model,
-      {
-        scenarioId: 'constant-room',
-        provenance: 'representative_synthetic',
-        weather: [],
-        modelVersion: model.modelVersion,
-        timestepSeconds: 60,
-        seed: 0,
-        unsupportedConditions: [],
-        initialCases: [{ caseId: first.caseId, tempK: T, humidityRatio: humidityRatioFromTRH(T, 0.5) }],
-      },
-      { mode: 'stress_test', steps: 96 * 60 + 1 },
-    );
-    const rh = result.cases[first.caseId]!.rhFraction;
-    const minute = rh.findIndex((value) => value > 0.55);
-    return { rh, minute };
-  }, [ambient, leak]);
-  const { rh, minute } = experiment;
-  const y = (r: number) => 150 - (r - 0.5) * 440;
-  const x = (m: number) => 44 + (m / 5760) * 548;
+  const reply = usePreview({ kind: 'experiment', ambient, leak });
   return (
     <section className="cf-panel cf-experiment">
+      {' '}
       <div className="cf-row">
         <h3>What a one-day preview can miss</h3>
         <small>Separate experiment · 20 °C throughout</small>
@@ -73,6 +37,20 @@ export function CaseExperiment() {
           />
         </label>
       </div>
+      {reply?.value ? (
+        <Plot {...reply.value} />
+      ) : (
+        <p role={reply?.error ? 'alert' : 'status'}>{reply?.error ?? 'Calculating experiment...'}</p>
+      )}
+    </section>
+  );
+}
+function Plot({ rh, minute }: { rh: Float64Array; minute: number }) {
+  const y = (r: number) => 150 - (r - 0.5) * 440;
+  const x = (m: number) => 44 + (m / 5760) * 548;
+  return (
+    <>
+      {' '}
       <svg role="img" aria-label="Simulated case relative humidity over four days" viewBox="0 0 610 180">
         <rect x="44" y="8" width="137" height="142" fill="#e8f5f3" />
         <text x="52" y="24" fontSize="12" fill="#145952">
@@ -120,6 +98,6 @@ export function CaseExperiment() {
         Unbuffered case starting at 50% RH in a fixed room. The dashed line is an illustrative threshold. This
         synthetic run is independent of the gallery controls.
       </p>
-    </section>
+    </>
   );
 }

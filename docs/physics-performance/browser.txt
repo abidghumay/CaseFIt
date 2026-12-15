@@ -1,0 +1,19 @@
+127.0.0.1 - - [15/Dec/2026 01:40:59] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:40:59] "GET /assets/index-CYsnzw3K.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:40:59] "GET /assets/index-B7BDKTpz.css HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:40:59] "GET /assets/preview.worker-iE45Uv3R.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:40:59] "GET /airflow/A-open.json HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:00] "GET /assets/preview.worker-iE45Uv3R.js HTTP/1.1" 304 -
+127.0.0.1 - - [15/Dec/2026 01:41:01] "GET /assets/preview.worker-iE45Uv3R.js HTTP/1.1" 304 -
+127.0.0.1 - - [15/Dec/2026 01:41:01] "GET /airflow/B-closed.json HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:01] "GET /airflow/B-open.json HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:01] "GET /airflow/A-closed.json HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:02] "GET /assets/study.worker-WRaPm9GY.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:05] "GET /assets/study.worker-WRaPm9GY.js HTTP/1.1" 304 -
+127.0.0.1 - - [15/Dec/2026 01:41:07] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:07] "GET /assets/index-CYsnzw3K.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:07] "GET /assets/index-B7BDKTpz.css HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:07] "GET /assets/preview.worker-iE45Uv3R.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 01:41:07] "GET /assets/preview.worker-iE45Uv3R.js HTTP/1.1" 200 -
+Offline HTML passed with network disabled
+Passed all four saved CFD views, mesh warning, clock, outage fallback, humidity, cancellation and 60-run studies on desktop and offline mobile

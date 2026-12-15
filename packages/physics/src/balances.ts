@@ -1,7 +1,7 @@
-import { CP, RHO, type Flow, type Weather, Unsupported } from './airflow.js';
+import { CP, RHO, type Transport, type Weather, Unsupported } from './airflow.js';
 import type { PhysicsModel } from './compiler.js';
 import { level } from './inputs.js';
-import { humidityRatioFromTRH, relativeHumidityFromTW } from './psychrometrics.js';
+import { humidityRatioFromTRH, relativeHumidityFromTW, saturationVaporPressurePa } from './psychrometrics.js';
 
 const vaporEnergy = 2.5e6; // J/kg, constant latent heat approximation
 export function balances(m: PhysicsModel, pressure: number) {
@@ -20,14 +20,15 @@ export function balances(m: PhysicsModel, pressure: number) {
     heat[n + i] = c.thermalMassJK;
     mass[n + i] = c.volumeM3 * RHO * (1 + c.sorbentBufferFactor);
   });
+  const linings = m.linings.slice();
   const walls = rooms.flatMap((z, i) =>
     z.exteriorUA_WK ? [{ i, ua: (z.exteriorUA_WK * m.cells[i]!.areaM2) / z.floorAreaM2 }] : [],
   );
   // Both case contacts and face mixing transfer equal and opposite loads.
   // Pack static links once for the five rate evaluations per trial step.
   const size = m.faces.length + m.cases.reduce((sum, c) => sum + c.contacts.length, 0);
-  const left = new Int32Array(size),
-    right = new Int32Array(size);
+  const left = new Uint32Array(size),
+    right = new Uint32Array(size);
   const mixing = new Float64Array(size),
     transfer = new Float64Array(size);
   let used = 0;
@@ -53,6 +54,59 @@ export function balances(m: PhysicsModel, pressure: number) {
     }
   });
   const prescribed = Uint8Array.from({ length: count }, (_, i) => (rooms[i]?.prescribed ? 1 : 0));
+  const fixed = Array.from(prescribed.keys()).filter((i) => prescribed[i]);
+  // Bound decay rates by row sums. Reciprocal exchanges contribute twice
+  // (local loss and neighbour coupling), external damping only once. Only
+  // the two half steps advance the state, so bound each by 1.9 / rate.
+  const heatLoss = new Float64Array(count),
+    waterLoss = new Float64Array(count);
+  for (let j = 0; j < used; j++) {
+    for (const i of [left[j]!, right[j]!]) {
+      heatLoss[i]! += 2 * transfer[j]!;
+      waterLoss[i]! += 2 * mixing[j]!;
+    }
+  }
+  for (const { i, ua } of walls) heatLoss[i]! += ua;
+  for (const { u } of equipment) {
+    heatLoss[u.cell]! += u.dryAirKgS * CP;
+    if (u.rhSetpoint !== undefined && u.moistureKgS) waterLoss[u.cell]! += u.dryAirKgS;
+  }
+  for (const l of linings) heatLoss[l.air]! += l.conductanceWK;
+  const losses = Float64Array.from(heatLoss, (v, i) =>
+    prescribed[i] ? 0 : Math.max(v / heat[i]!, waterLoss[i]! / mass[i]!),
+  );
+  const dynamic = losses.slice();
+  const flowLoss = Float64Array.from(heat, (h, i) => (prescribed[i] ? 0 : Math.max(CP / h, 1 / mass[i]!)));
+  function stableStep(y: Float64Array, { flows, faces }: Transport) {
+    dynamic.set(losses);
+    for (let j = 0; j < flows.length; j++) {
+      const { from, to, kgS } = flows[j]!;
+      if (to >= 0) dynamic[to]! += (from >= 0 ? 2 : 1) * kgS * flowLoss[to]!;
+    }
+    for (let j = 0; j < faces.count; j++) {
+      const to = faces.to[j]!;
+      dynamic[to]! += 2 * faces.kgS[j]! * flowLoss[to]!;
+    }
+    let fastest = 0;
+    for (let i = 0; i < count; i++) fastest = Math.max(fastest, dynamic[i]!);
+    for (const l of linings) {
+      let rate = l.conductanceWK / l.capacityJK;
+      if (l.buffer) {
+        // Bound the coupled uptake derivative in water, temperature and storage.
+        const T = y[l.state]!,
+          slope = (17.625 * 243.04) / (T - 273.15 + 243.04) ** 2;
+        const capacity = l.buffer.kgPerRh;
+        rate +=
+          (1 +
+            capacity *
+              (pressure / (0.621945 * saturationVaporPressurePa(T) * mass[l.air]!) +
+                (vaporEnergy * slope) / l.capacityJK)) /
+          l.buffer.responseS;
+      }
+      fastest = Math.max(fastest, rate + dynamic[l.air]!);
+    }
+    return fastest ? 3.8 / fastest : Infinity;
+  }
   // The forcing stays fixed across midpoint stages and rejected attempts at the same time.
   let weather: Weather | undefined,
     outdoorW = 0;
@@ -72,11 +126,10 @@ export function balances(m: PhysicsModel, pressure: number) {
   function rates(
     y: Float64Array,
     out: Float64Array,
-    flows: Flow[],
+    { flows, faces }: Transport,
     lightHeat: Float64Array,
     lightPower: number,
   ) {
-    out.fill(0, n);
     out.set(lightHeat);
     let power = lightPower;
     for (let j = 0; j < walls.length; j++) {
@@ -103,6 +156,15 @@ export function balances(m: PhysicsModel, pressure: number) {
       out[to]! += kgS * CP * (incomingT - y[to]!);
       out[to + count]! += kgS * (incomingW - y[to + count]!);
     }
+    const { from: upstream, to: downstream, kgS: flux, count: faceCount } = faces;
+    for (let j = 0; j < faceCount; j++) {
+      const from = upstream[j]!,
+        to = downstream[j]!,
+        kgS = flux[j]!;
+      if (!kgS) continue;
+      out[to]! += kgS * CP * (y[from]! - y[to]!);
+      out[to + count]! += kgS * (y[from + count]! - y[to + count]!);
+    }
     for (let j = 0; j < sources.length; j++) {
       const { source, sensible, water } = sources[j]!;
       out[source.cell]! += sensible;
@@ -126,8 +188,8 @@ export function balances(m: PhysicsModel, pressure: number) {
       out[a + count]! += f * water;
       power += f * (u.fanW + (Math.abs(sensible) + Math.abs(water) * vaporEnergy) / (u.cop ?? 1));
     }
-    for (let j = 0; j < m.linings.length; j++) {
-      const { air, state, capacityJK, conductanceWK, buffer } = m.linings[j]!;
+    for (let j = 0; j < linings.length; j++) {
+      const { air, state, capacityJK, conductanceWK, buffer } = linings[j]!;
       const surfaceK = y[state]!;
       const q = conductanceWK * (y[air]! - surfaceK);
       // Vapor and stored water change by opposite amounts. Adsorption
@@ -144,15 +206,15 @@ export function balances(m: PhysicsModel, pressure: number) {
       out[state + 1] = uptake;
     }
     for (let i = 0; i < count; i++) {
-      if (prescribed[i]) {
-        out[i] = 0;
-        out[count + i] = 0;
-        continue;
-      }
       out[i]! /= heat[i]!;
       out[count + i]! /= mass[i]!;
     }
+    for (let j = 0; j < fixed.length; j++) {
+      const i = fixed[j]!;
+      out[i] = 0;
+      out[count + i] = 0;
+    }
     out[out.length - 1] = power;
   }
-  return { prepare, rates };
+  return { prepare, rates, stableStep };
 }

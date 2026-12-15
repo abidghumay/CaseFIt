@@ -14,7 +14,7 @@ export function galleryInputs(position: 'A' | 'B', open: boolean, outage = false
   // Keep synthetic inputs identical across engines with different libm implementations.
   const rounded = (v: number) => Number(v.toFixed(10));
   const weather = Array.from({ length: 25 }, (_, hour) => {
-    const daylight = rounded(Math.max(0, Math.sin((Math.PI * hour) / 11)));
+    const daylight = hour > 0 && hour < 11 ? rounded(Math.sin((Math.PI * hour) / 11)) : 0;
     return {
       timestamp: new Date(Date.parse(start) + hour * 3600000).toISOString(),
       outdoorTempK: 293.15 + 7 * daylight,

@@ -1,5 +1,12 @@
+import pinsRaw from './airflow-pins.json?raw';
+import { usePreview } from './usePreview.js';
 import { useEffect, useMemo, useState } from 'react';
-import { gallery, simulate, checkAirflow, type SimulationResult, type PhysicsModel } from '@casefit/physics';
+import {
+  checkAirflowArtifact,
+  type checkAirflow,
+  type SimulationResult,
+  type PhysicsModel,
+} from '@casefit/physics';
 import { CaseExperiment } from './CaseExperiment.js';
 import { Study, MeshSummary } from './Study.js';
 import './twin.css';
@@ -221,12 +228,12 @@ function Trace({
 }
 
 // Limit decoded data too, since HTTP Content-Length may describe compressed bytes.
-async function readField(name: string): Promise<unknown> {
+async function readField(name: string): Promise<string | null> {
   const limit = 4 * 1024 * 1024;
   const embedded = document.getElementById('field-' + name);
   if (embedded) {
     const text = embedded.textContent ?? '';
-    return text.length <= limit ? JSON.parse(text) : null;
+    return text.length <= limit ? text : null;
   }
   const response = await fetch('./airflow/' + name + '.json');
   if (!response.ok || !response.body) return null;
@@ -237,7 +244,7 @@ async function readField(name: string): Promise<unknown> {
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) return JSON.parse(text + decoder.decode());
+      if (done) return text + decoder.decode();
       bytes += value.length;
       if (bytes > limit) return null;
       text += decoder.decode(value, { stream: true });
@@ -247,52 +254,13 @@ async function readField(name: string): Promise<unknown> {
   }
 }
 
+const pins: Record<string, string> = JSON.parse(pinsRaw);
 type Checked = ReturnType<typeof checkAirflow>;
 
 export function Twin() {
   const [position, setPosition] = useState<'A' | 'B'>('A');
   const [open, setOpen] = useState(true);
   const [outage, setOutage] = useState(false);
-  const [step, setStep] = useState(24);
-  const [metric, setMetric] = useState<Metric>('Temperature');
-  const { model, snapshot, r } = useMemo(() => {
-    const data = gallery(position, open, outage);
-    return { ...data, r: simulate(data.model, data.scenario, { mode: 'interactive_preview', steps: 97 }) };
-  }, [position, open, outage]);
-  // The gallery has four fixed fields. Share in-flight reads and keep only
-  // validated successes for this instance of the twin.
-  const cache = useMemo(() => new Map<string, Promise<Checked>>(), []);
-  const [loaded, setLoaded] = useState<{ id: string; result: Checked }>();
-  useEffect(() => {
-    if (outage) return;
-    let active = true;
-    const id = snapshot.snapshotId;
-    let pending = cache.get(id);
-    if (!pending) {
-      pending = readField(position + (open ? '-open' : '-closed'))
-        .then((raw) => checkAirflow(snapshot, raw, 0.1))
-        .catch(() => ({ field: null, reason: 'Could not read saved airflow field' }));
-      cache.set(id, pending);
-    }
-    pending.then((result) => {
-      if (!result.field) cache.delete(id);
-      if (active) setLoaded({ id, result });
-    });
-    return () => {
-      active = false;
-    };
-  }, [cache, position, open, outage, snapshot]);
-  const current = !outage && loaded?.id === snapshot.snapshotId ? loaded.result : undefined;
-  const field = current?.field ?? null;
-  const outlet = r.diagnostics.initialOpeningFlows.find((x) => x.id === 'north');
-  const roomShare = outlet ? (100 * (outlet.outKgS - outlet.inKgS)) / 0.192 : 0;
-  const netOut = field ? field.diagnostics.northKgPerSM + field.diagnostics.eastKgPerSM : 0;
-  const cfdShare = field && netOut > 0 ? 100 * (field.diagnostics.northKgPerSM / netOut) : null;
-  const a = r.cases['case-a']!;
-  const active = metric === 'Airflow' && !field ? 'Temperature' : metric;
-  const detailed = active === 'Airflow';
-  if (r.coverage.samples !== 97)
-    return <p role="alert">Incomplete run · {r.validityFlags.reasons.join(', ')}</p>;
   return (
     <section className="cf-twin">
       <div className="cf-row">
@@ -322,6 +290,58 @@ export function Twin() {
           </select>
         </label>
       </div>
+      <Preview position={position} open={open} outage={outage} />
+      <Study key={String(open)} open={open} />
+      <CaseExperiment />
+    </section>
+  );
+}
+
+function Preview({ position, open, outage }: { position: 'A' | 'B'; open: boolean; outage: boolean }) {
+  const [step, setStep] = useState(24);
+  const [metric, setMetric] = useState<Metric>('Temperature');
+  const reply = usePreview({ kind: 'room', position, open, outage });
+  const snapshot = reply?.value?.snapshot;
+  // The gallery has four fixed fields. Share in-flight reads and keep only
+  // validated successes for this instance of the twin.
+  const cache = useMemo(() => new Map<string, Promise<Checked>>(), []);
+  const [loaded, setLoaded] = useState<{ id: string; result: Checked }>();
+  useEffect(() => {
+    if (outage || !snapshot) return;
+    let active = true;
+    const id = snapshot.snapshotId;
+    let pending = cache.get(id);
+    if (!pending) {
+      const name = position + (open ? '-open' : '-closed');
+      pending = readField(name)
+        .then((raw) => checkAirflowArtifact(snapshot, raw ?? '', 0.1, pins[name] ?? ''))
+        .catch(() => ({ field: null, reason: 'Could not read saved airflow field' }));
+      cache.set(id, pending);
+    }
+    pending.then((result) => {
+      if (!result.field) cache.delete(id);
+      if (active) setLoaded({ id, result });
+    });
+    return () => {
+      active = false;
+    };
+  }, [cache, position, open, outage, snapshot]);
+  if (!reply?.value || !snapshot)
+    return <p role={reply?.error ? 'alert' : 'status'}>{reply?.error ?? 'Calculating room conditions...'}</p>;
+  const { model, r } = reply.value;
+  const current = !outage && loaded?.id === snapshot.snapshotId ? loaded.result : undefined;
+  const field = current?.field ?? null;
+  const outlet = r.diagnostics.initialOpeningFlows.find((x) => x.id === 'north');
+  const roomShare = outlet ? (100 * (outlet.outKgS - outlet.inKgS)) / 0.192 : 0;
+  const netOut = field ? field.diagnostics.northKgPerSM + field.diagnostics.eastKgPerSM : 0;
+  const cfdShare = field && netOut > 0 ? 100 * (field.diagnostics.northKgPerSM / netOut) : null;
+  const a = r.cases['case-a']!;
+  const active = metric === 'Airflow' && !field ? 'Temperature' : metric;
+  const detailed = active === 'Airflow';
+  if (r.coverage.samples !== 97)
+    return <p role="alert">Incomplete run · {r.validityFlags.reasons.join(', ')}</p>;
+  return (
+    <>
       {r.validityFlags.indeterminate && <p role="alert">{r.validityFlags.reasons.join(', ')}</p>}
       <div className="cf-columns">
         <div className="cf-panel">
@@ -427,8 +447,6 @@ export function Twin() {
           </li>
         </ul>
       </details>
-      <Study key={String(open)} open={open} />
-      <CaseExperiment />
-    </section>
+    </>
   );
 }

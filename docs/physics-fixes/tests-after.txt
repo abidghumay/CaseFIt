@@ -1,0 +1,21 @@
+
+> casefit@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 .
+
+ ✓ tests/lining.test.ts (9 tests) 160ms
+ ✓ tests/shared-integration.test.ts (6 tests) 191ms
+ ✓ tests/solver-regression.test.ts (14 tests) 734ms
+ ✓ tests/airflow-snapshots.test.ts (23 tests) 656ms
+ ✓ tests/physics.test.ts (20 tests) 1408ms
+   ✓ handoff checks > reverses wind and responds to an HVAC outage without mutating the model  605ms
+ ✓ tests/robustness.test.ts (6 tests) 1877ms
+   ✓ flags incomplete coverage instead of counting it as a low peak  642ms
+   ✓ keeps an invalid member from silently shortening a range or a matched pair  473ms
+
+ Test Files  6 passed (6)
+      Tests  78 passed (78)
+   Start at  01:18:11
+   Duration  4.24s (transform 2.59s, setup 0ms, collect 7.37s, tests 5.03s, environment 3ms, prepare 2.61s)
