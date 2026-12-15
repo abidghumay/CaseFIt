@@ -4,17 +4,73 @@ import {
   type CaseEvidence,
   type CheckStatus,
   type ClauseCheckFinding,
+  type ClauseMetric,
   type ClauseVersion,
   type DisplayCase,
   type ExhibitionObject,
+  type NumericRange,
   type PlanRevision,
   type RoomLayout,
+  type TimeInterval,
   type ValidationReport,
 } from '@casefit/contracts';
 import type { SimulationResult } from '@casefit/physics';
 
+export interface TimeSlice {
+  startMs: number;
+  endMs: number;
+}
+
+/**
+ * Partition the time axis at all display, clause, and evidence boundaries (Blueprint p. 8).
+ */
+export function partitionTimeAxis(intervals: TimeInterval[]): TimeSlice[] {
+  const points = new Set<number>();
+  for (const iv of intervals) {
+    const s = Date.parse(iv.start);
+    const e = Date.parse(iv.end);
+    if (Number.isFinite(s) && Number.isFinite(e) && s < e) {
+      points.add(s);
+      points.add(e);
+    }
+  }
+  const sorted = Array.from(points).sort((a, b) => a - b);
+  const slices: TimeSlice[] = [];
+  for (let i = 0; i < sorted.length - 1; i++) {
+    slices.push({ startMs: sorted[i]!, endMs: sorted[i + 1]! });
+  }
+  return slices;
+}
+
+function intervalsOverlap(aStartMs: number, aEndMs: number, bStartMs: number, bEndMs: number): boolean {
+  return aStartMs < bEndMs && bStartMs < aEndMs;
+}
+
 function intervalCovers(outerStart: string, outerEnd: string, innerStart: string, innerEnd: string): boolean {
   return Date.parse(outerStart) <= Date.parse(innerStart) && Date.parse(outerEnd) >= Date.parse(innerEnd);
+}
+
+/**
+ * Intersect simultaneous uniform environmental bounds (e.g. RH or Temperature)
+ * for multiple clauses active at the same time in the same uniformly mixed case.
+ */
+export function intersectSimultaneousLimits(boundsList: NumericRange[]): {
+  feasible: boolean;
+  intersection: NumericRange | null;
+} {
+  if (boundsList.length === 0) {
+    return { feasible: true, intersection: null };
+  }
+  let min = Number.NEGATIVE_INFINITY;
+  let max = Number.POSITIVE_INFINITY;
+  for (const b of boundsList) {
+    if (b.min > min) min = b.min;
+    if (b.max < max) max = b.max;
+  }
+  if (min > max) {
+    return { feasible: false, intersection: null };
+  }
+  return { feasible: true, intersection: { min, max } };
 }
 
 function checkOpeningAccess(
@@ -63,7 +119,6 @@ function checkOpeningAccess(
     };
   }
 
-  // Rotatable 90 deg or any: check either orientation
   const fitsNormal = measured.widthM >= required.widthM && measured.heightM >= required.heightM;
   const fitsRotated = measured.widthM >= required.heightM && measured.heightM >= required.widthM;
   if (fitsNormal || fitsRotated) {
@@ -85,6 +140,7 @@ function checkEnvelopeClause(
   obj: ExhibitionObject,
   displayCase: DisplayCase,
   caseEvidence: CaseEvidence | undefined,
+  simulation: SimulationResult | null,
 ): { status: CheckStatus; reasons: string[]; evidenceVersions: string[] } {
   if (!caseEvidence || !caseEvidence.range) {
     return {
@@ -128,30 +184,56 @@ function checkEnvelopeClause(
     };
   }
 
-  // Entire accepted operating envelope must fit within the verified clause bounds
-  const fitsMin = caseEvidence.range.min >= clause.bounds.min;
-  const fitsMax = caseEvidence.range.max <= clause.bounds.max;
-  if (fitsMin && fitsMax) {
+  // Entire accepted operating envelope must fit within verified clause bounds
+  const fitsEvidenceMin = caseEvidence.range.min >= clause.bounds.min;
+  const fitsEvidenceMax = caseEvidence.range.max <= clause.bounds.max;
+  if (!fitsEvidenceMin || !fitsEvidenceMax) {
     return {
-      status: 'meets_checked_conditions',
+      status: 'conflicts_with_checked_conditions',
       reasons: [
-        `${displayCase.label} ${clause.metric} envelope fits verified bounds`,
+        `${displayCase.label} ${clause.metric} envelope (${caseEvidence.range.min}..${caseEvidence.range.max}) exceeds verified clause bounds (${clause.bounds.min}..${clause.bounds.max})`,
       ],
       evidenceVersions: [caseEvidence.revisionId],
     };
   }
 
+  // If simulation results are provided, also check simulated envelope for RH / Temperature
+  const simCase = simulation?.cases[displayCase.caseId];
+  if (simCase) {
+    if (simCase.supersaturationDetected) {
+      return {
+        status: 'needs_evidence_indeterminate',
+        reasons: [`Simulation flagged supersaturation risk in ${displayCase.label}`],
+        evidenceVersions: [caseEvidence.revisionId],
+      };
+    }
+    const simRange =
+      clause.metric === 'relative_humidity'
+        ? simCase.rhRange
+        : clause.metric === 'temperature'
+          ? simCase.tempRangeK
+          : null;
+    if (simRange && (simRange.min < clause.bounds.min || simRange.max > clause.bounds.max)) {
+      return {
+        status: 'conflicts_with_checked_conditions',
+        reasons: [
+          `Simulated ${clause.metric} in ${displayCase.label} (${simRange.min.toFixed(3)}..${simRange.max.toFixed(3)}) exceeds clause bounds (${clause.bounds.min}..${clause.bounds.max})`,
+        ],
+        evidenceVersions: [caseEvidence.revisionId],
+      };
+    }
+  }
+
   return {
-    status: 'conflicts_with_checked_conditions',
-    reasons: [
-      `${displayCase.label} ${clause.metric} envelope (${caseEvidence.range.min}..${caseEvidence.range.max}) exceeds verified clause bounds (${clause.bounds.min}..${clause.bounds.max})`,
-    ],
+    status: 'meets_checked_conditions',
+    reasons: [`${displayCase.label} ${clause.metric} envelope fits verified bounds`],
     evidenceVersions: [caseEvidence.revisionId],
   };
 }
 
 /**
- * Deterministic validator: checks verified clauses against layout, evidence, and simulation.
+ * Deterministic validator: checks verified clauses against layout, evidence,
+ * cross-lender simultaneous limits, physical capacity, and simulation results.
  * Never returns a pass when evidence is missing, unverified, stale, or indeterminate.
  */
 export function validate(
@@ -161,6 +243,7 @@ export function validate(
   evidence: CaseEvidence[],
   revision = 1,
 ): ValidationReport {
+  const activeClauses = clauses.filter((c) => c.state !== 'superseded');
   const caseById = new Map(layout.cases.map((c) => [c.caseId, c]));
   const objectById = new Map(layout.objects.map((o) => [o.objectId, o]));
   const findings: ClauseCheckFinding[] = [];
@@ -170,7 +253,28 @@ export function validate(
     unknowns.push(...simulation.validityFlags.reasons);
   }
 
-  for (const clause of clauses) {
+  // 1. Physical case load & interior dimension checks
+  for (const displayCase of layout.cases) {
+    const assignedObjects = layout.objects.filter((o) => o.assignedCaseId === displayCase.caseId);
+    const totalWeightKg = assignedObjects.reduce((sum, o) => sum + o.weightKg, 0);
+    if (totalWeightKg > displayCase.maxLoadKg) {
+      findings.push({
+        clauseId: `physical-load-${displayCase.caseId}`,
+        clauseVersion: 1,
+        objectId: assignedObjects.map((o) => o.objectId).join(','),
+        caseId: displayCase.caseId,
+        metric: 'clear_opening',
+        status: 'conflicts_with_checked_conditions',
+        reasons: [
+          `${displayCase.label} total load (${totalWeightKg} kg) exceeds maxLoadKg (${displayCase.maxLoadKg} kg)`,
+        ],
+        evidenceVersions: [],
+      });
+    }
+  }
+
+  // 2. Per-clause checks (temporal coverage, verification state, evidence, simulation)
+  for (const clause of activeClauses) {
     const obj = objectById.get(clause.objectId);
     if (!obj) {
       findings.push({
@@ -238,7 +342,7 @@ export function validate(
     const outcome =
       clause.metric === 'clear_opening'
         ? checkOpeningAccess(obj, displayCase, matchingEvidence)
-        : checkEnvelopeClause(clause, obj, displayCase, matchingEvidence);
+        : checkEnvelopeClause(clause, obj, displayCase, matchingEvidence, simulation);
 
     if (outcome.status === 'needs_evidence_indeterminate') {
       unknowns.push(...outcome.reasons);
@@ -256,6 +360,67 @@ export function validate(
     });
   }
 
+  // 3. Cross-lender simultaneous uniform limit intersection per (case, metric, time slice)
+  const uniformMetrics: ClauseMetric[] = ['relative_humidity', 'temperature'];
+  for (const displayCase of layout.cases) {
+    const caseObjects = layout.objects.filter((o) => o.assignedCaseId === displayCase.caseId);
+    if (caseObjects.length < 2) continue;
+
+    for (const metric of uniformMetrics) {
+      const relevantClauses = activeClauses.filter(
+        (c) =>
+          c.state === 'verified' &&
+          c.metric === metric &&
+          caseObjects.some((o) => o.objectId === c.objectId),
+      );
+      if (relevantClauses.length < 2) continue;
+
+      const slices = partitionTimeAxis([
+        ...caseObjects.map((o) => o.displayInterval),
+        ...relevantClauses.map((c) => c.effectiveDates),
+      ]);
+
+      for (const slice of slices) {
+        const activeInSlice = relevantClauses.filter((c) => {
+          const obj = objectById.get(c.objectId)!;
+          return (
+            intervalsOverlap(
+              slice.startMs,
+              slice.endMs,
+              Date.parse(obj.displayInterval.start),
+              Date.parse(obj.displayInterval.end),
+            ) &&
+            intervalsOverlap(
+              slice.startMs,
+              slice.endMs,
+              Date.parse(c.effectiveDates.start),
+              Date.parse(c.effectiveDates.end),
+            )
+          );
+        });
+
+        if (activeInSlice.length >= 2) {
+          const { feasible } = intersectSimultaneousLimits(activeInSlice.map((c) => c.bounds));
+          if (!feasible) {
+            findings.push({
+              clauseId: `cross-lender-${displayCase.caseId}-${metric}`,
+              clauseVersion: 1,
+              objectId: activeInSlice.map((c) => c.objectId).join(','),
+              caseId: displayCase.caseId,
+              metric,
+              status: 'conflicts_with_checked_conditions',
+              reasons: [
+                `Cross-lender ${metric} conflict in ${displayCase.label}: simultaneous verified bounds do not overlap (${activeInSlice.map((c) => `${c.objectId}: ${c.bounds.min}..${c.bounds.max}`).join(' vs ')})`,
+              ],
+              evidenceVersions: [],
+            });
+            break;
+          }
+        }
+      }
+    }
+  }
+
   let overallStatus: CheckStatus = 'meets_checked_conditions';
   if (findings.some((f) => f.status === 'conflicts_with_checked_conditions')) {
     overallStatus = 'conflicts_with_checked_conditions';
@@ -270,8 +435,19 @@ export function validate(
   const validationHash = computeCanonicalHash({
     validatorVersion: VALIDATOR_VERSION,
     simulationHash: simulation?.inputHash ?? null,
-    clauses: clauses.map((c) => ({ id: c.clauseId, v: c.version, bounds: c.bounds, state: c.state })),
-    evidence: evidence.map((e) => ({ id: e.evidenceId, v: e.version, rev: e.revisionId, range: e.range, open: e.measuredClearOpeningM })),
+    clauses: activeClauses.map((c) => ({
+      id: c.clauseId,
+      v: c.version,
+      bounds: c.bounds,
+      state: c.state,
+    })),
+    evidence: evidence.map((e) => ({
+      id: e.evidenceId,
+      v: e.version,
+      rev: e.revisionId,
+      range: e.range,
+      open: e.measuredClearOpeningM,
+    })),
     assignments: layout.objects.map((o) => ({ id: o.objectId, caseId: o.assignedCaseId })),
   });
 

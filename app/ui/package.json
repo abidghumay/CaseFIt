@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@casefit/contracts": "*",
+    "@casefit/intelligence": "*",
+    "@casefit/optimizer": "*",
     "@casefit/physics": "^0.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

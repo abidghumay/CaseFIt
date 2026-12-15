@@ -7,6 +7,11 @@
     "outDir": "dist",
     "noEmit": true
   },
-  "references": [{ "path": "../../packages/contracts" }, { "path": "../../packages/physics" }],
+  "references": [
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/intelligence" },
+    { "path": "../../packages/physics" },
+    { "path": "../../packages/optimizer" }
+  ],
   "include": ["src/**/*.ts", "src/**/*.tsx"]
 }
