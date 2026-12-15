@@ -43,13 +43,13 @@ function parseLayout(layout: PhysicalLayout) {
   layoutBudget(layout);
   const data = parse(RoomLayoutSchema, layout);
   const env = parse(EnvironmentSchema, layout.environment ?? {});
-  return { data, env, deadline };
+  return { data, env, deadline, layoutHash: computeCanonicalHash(layout) };
 }
 
 function venue(zones: RoomLayout['zones'], cellSizeM?: number) {
   const key = computeCanonicalHash({ zones, cellSizeM });
   const grid = makeGrid(zones, cellSizeM);
-  return ({ data, env, deadline }: ReturnType<typeof parseLayout>) => {
+  return ({ data, env, deadline, layoutHash }: ReturnType<typeof parseLayout>) => {
     const devices = [...env.sources, ...env.equipment, ...env.lights, ...env.vents, ...env.openings];
     if (
       devices.length > 4096 ||
@@ -175,6 +175,7 @@ function venue(zones: RoomLayout['zones'], cellSizeM?: number) {
         : ENGINE_VERSION;
     const model = {
       modelVersion,
+      layoutHash,
       inputHash: computeCanonicalHash({ layout: data, env, version: modelVersion }),
       linings,
       geometryHash: key,

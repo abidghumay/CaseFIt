@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import {
   createSharedIntegrationFixture,
   rhPercentToFraction,
   type ClauseMetric,
   type ClauseVersion,
   type RoomLayout,
+  type SharedFixtureBundle,
 } from '@casefit/contracts';
 import {
   amendClause,
@@ -13,12 +14,26 @@ import {
   proposeClausesFromText,
   verifyClause,
 } from '@casefit/intelligence';
-import { optimize, validate, type CuratorWeights } from '@casefit/optimizer';
+import type { CuratorWeights } from '@casefit/optimizer';
+import type { Answers } from '../preview.worker.js';
 
-export function ConstraintsAndCandidatesView() {
-  const initial = useMemo(() => createSharedIntegrationFixture(), []);
-  const [layout, setLayout] = useState<RoomLayout>(initial.plan.layout);
-  const [clauses, setClauses] = useState<ClauseVersion[]>(initial.clauses);
+interface Props {
+  fixture: SharedFixtureBundle;
+  setFixture: Dispatch<SetStateAction<SharedFixtureBundle>>;
+  weights: CuratorWeights;
+  setWeights: Dispatch<SetStateAction<CuratorWeights>>;
+  result?: Answers['assessment'];
+}
+
+export function ConstraintsAndCandidatesView({ fixture, setFixture, weights, setWeights, result }: Props) {
+  const {
+    plan: { layout },
+    clauses,
+    evidence,
+  } = fixture;
+  const validation = result?.validation;
+  const optimization = result?.optimization;
+  const paretoIds = new Set(optimization?.paretoCandidates.map((c) => c.candidateId));
   const [rawLoanText, setRawLoanText] = useState(
     'Maintain 48-55% RH and 18-22 C. Access: 85 x 45 cm clear opening.',
   );
@@ -29,36 +44,17 @@ export function ConstraintsAndCandidatesView() {
   const [manualMax, setManualMax] = useState('150');
   const [manualSource, setManualSource] = useState('LOAN-MANUAL-1');
 
-  // Curator weights
-  const [weights, setWeights] = useState<CuratorWeights>({
-    installationCost: 1.0,
-    operatingEnergy: 0.2,
-    layoutDeviation: 1.0,
-    conservationMargin: 0.5,
-  });
+  function update(nextLayout: RoomLayout, nextClauses: ClauseVersion[]) {
+    setFixture((prev) => ({
+      ...prev,
+      plan: { ...prev.plan, layout: nextLayout, revision: prev.plan.revision + 1 },
+      clauses: nextClauses,
+    }));
+  }
 
-  const validation = useMemo(
-    () => validate(null, clauses, layout, initial.evidence, initial.plan.revision),
-    [clauses, layout, initial.evidence, initial.plan.revision],
-  );
-
-  const optimization = useMemo(
-    () =>
-      optimize(layout, clauses, initial.evidence, [], {
-        maxStates: 5000,
-        maxTimeMs: 2000,
-        maxCandidates: 10,
-        weights,
-      }),
-    [layout, clauses, initial.evidence, weights],
-  );
-
-  const paretoIds = useMemo(
-    () => new Set(optimization.paretoCandidates.map((c) => c.candidateId)),
-    [optimization.paretoCandidates],
-  );
-
-  const explanationLines = useMemo(() => explainValidationReport(validation), [validation]);
+  function setClauses(change: (prev: ClauseVersion[]) => ClauseVersion[]) {
+    update(layout, change(clauses));
+  }
 
   function handleExtract() {
     const firstObj = layout.objects[0];
@@ -120,23 +116,27 @@ export function ConstraintsAndCandidatesView() {
       `r${clause.version + 1}`,
     );
     setClauses((prev) =>
-      prev.map((c) => (c.clauseId === clause.clauseId && c.version === clause.version ? superseded : c)).concat(amended),
+      prev
+        .map((c) => (c.clauseId === clause.clauseId && c.version === clause.version ? superseded : c))
+        .concat(amended),
     );
   }
 
   function handleAssignCase(objectId: string, caseId: string) {
-    setLayout((prev) => ({
-      ...prev,
-      objects: prev.objects.map((o) =>
-        o.objectId === objectId ? { ...o, assignedCaseId: caseId || undefined } : o,
-      ),
-    }));
+    update(
+      {
+        ...layout,
+        objects: layout.objects.map((o) =>
+          o.objectId === objectId ? { ...o, assignedCaseId: caseId || undefined } : o,
+        ),
+      },
+      clauses,
+    );
   }
 
   function handleReset() {
     const fresh = createSharedIntegrationFixture();
-    setLayout(fresh.plan.layout);
-    setClauses(fresh.clauses);
+    update(fresh.plan.layout, fresh.clauses);
   }
 
   return (
@@ -203,8 +203,8 @@ export function ConstraintsAndCandidatesView() {
             .filter((c) => c.state !== 'superseded')
             .map((c) => (
               <li key={`${c.clauseId}-${c.version}`} style={{ marginBottom: '0.4rem' }}>
-                <strong>{c.clauseId}</strong> ({c.metric}, v{c.version}) —{' '}
-                <code>{c.state}</code> [{c.source.sourceDocumentId}@{c.source.sourceRevision}]
+                <strong>{c.clauseId}</strong> ({c.metric}, v{c.version}) — <code>{c.state}</code> [
+                {c.source.sourceDocumentId}@{c.source.sourceRevision}]
                 {c.state === 'proposed' && (
                   <span style={{ marginLeft: '0.5rem' }}>
                     <button type="button" onClick={() => handleVerify(c.clauseId, 'verified')}>
@@ -231,7 +231,7 @@ export function ConstraintsAndCandidatesView() {
         <h2 style={{ marginTop: 0 }}>2. Evidence Freshness &amp; Deterministic Validation</h2>
         <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem', color: '#57606a' }}>
           <strong>Case Evidence Revisions:</strong>{' '}
-          {initial.evidence.map((ev) => `${ev.caseId}:${ev.metric}=${ev.revisionId}`).join(' | ')}
+          {evidence.map((ev) => `${ev.caseId}:${ev.metric}=${ev.revisionId}`).join(' | ')}
         </div>
         {layout.objects.map((obj) => (
           <div key={obj.objectId} style={{ marginBottom: '0.5rem' }}>
@@ -251,19 +251,33 @@ export function ConstraintsAndCandidatesView() {
             </label>
           </div>
         ))}
-        <p>
-          <strong>Validation Status:</strong> <code>{validation.overallStatus}</code>
-        </p>
-        <pre style={{ background: '#f6f8fa', padding: '0.75rem', borderRadius: 6, overflowX: 'auto' }}>
-          {explanationLines.join('\n')}
-        </pre>
+        {validation && (
+          <>
+            <p>
+              <strong>Validation Status:</strong> <code>{validation.overallStatus}</code>
+            </p>
+            <pre style={{ background: '#f6f8fa', padding: '0.75rem', borderRadius: 6, overflowX: 'auto' }}>
+              {explainValidationReport(validation).join('\n')}
+            </pre>
+          </>
+        )}
       </section>
 
       <section style={{ padding: '1rem', border: '1px solid #d0d7de', borderRadius: 8 }}>
         <h2 style={{ marginTop: 0 }}>
-          3. Ranked Feasible Candidates ({optimization.searchStatus})
+          3. Ranked Feasible Candidates{' '}
+          {optimization &&
+            `(${optimization.verification === 'incomplete' ? 'checks incomplete' : optimization.searchStatus})`}
         </h2>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem', fontSize: '0.9rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            marginBottom: '0.75rem',
+            fontSize: '0.9rem',
+          }}
+        >
           <label>
             Cost weight:{' '}
             <input
@@ -295,27 +309,37 @@ export function ConstraintsAndCandidatesView() {
             />
           </label>
         </div>
-        <p style={{ marginTop: 0, color: '#57606a' }}>
-          Explored: {optimization.diagnostics.exploredStates} | Pruned:{' '}
-          {optimization.diagnostics.prunedStates} | Proved minimum moves:{' '}
-          {String(optimization.provedOptimalMoves)}
-        </p>
-        {optimization.candidates.length === 0 ? (
-          <p>No verified feasible candidate found.</p>
-        ) : (
-          <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
-            {optimization.candidates.map((cand) => (
-              <li key={cand.candidateId} style={{ marginBottom: '0.5rem' }}>
-                <strong>{cand.candidateId}</strong>
-                {paretoIds.has(cand.candidateId) && (
-                  <span style={{ marginLeft: '0.4rem', color: '#0969da', fontWeight: 600 }}>[Pareto]</span>
-                )}{' '}
-                (moves: {cand.movesFromBase}, margin:{' '}
-                {cand.objectiveScores.conservationMargin.toFixed(3)}) —{' '}
-                {explainCandidateDiff(layout, cand).join('; ')}
-              </li>
-            ))}
-          </ul>
+        {optimization && (
+          <>
+            <p style={{ marginTop: 0, color: '#57606a' }}>
+              Explored: {optimization.diagnostics.exploredStates} | Pruned:{' '}
+              {optimization.diagnostics.prunedStates} | Proved minimum moves:{' '}
+              {String(optimization.provedOptimalMoves)}
+            </p>
+            {optimization.candidates.length === 0 ? (
+              <div>
+                <p>No verified feasible candidate found.</p>
+                {optimization.diagnostics.rejectedReasons.slice(0, 5).map((r) => (
+                  <p key={r}>{r}</p>
+                ))}
+              </div>
+            ) : (
+              <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                {optimization.candidates.map((cand) => (
+                  <li key={cand.candidateId} style={{ marginBottom: '0.5rem' }}>
+                    <strong>{cand.candidateId}</strong>
+                    {paretoIds.has(cand.candidateId) && (
+                      <span style={{ marginLeft: '0.4rem', color: '#0969da', fontWeight: 600 }}>
+                        [Pareto]
+                      </span>
+                    )}{' '}
+                    (moves: {cand.movesFromBase}, margin: {cand.objectiveScores.conservationMargin.toFixed(3)}
+                    ) — {explainCandidateDiff(layout, cand).join('; ')}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
     </div>

@@ -31,3 +31,14 @@ npm test
 ```
 
 See [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) for teammate instructions, track ownership, Git workflow, and release gates.
+
+## Physics and assignment checks
+
+Use `assessLayout(layout, clauses, evidence, scenarios, revision)` for the current plan. Pass the same inputs to `optimize(layout, clauses, evidence, scenarios, budget, revision)`. Each finalist runs through the same assessment. The Forge service reads `StoredProjectState.scenarios` and requires at least one scenario for candidate search.
+
+- Set each scenario's model version to `compile(layout).modelVersion`. Include the normal operating scenario and any required stress scenarios. The simulation starts at the supplied UTC start, first weather sample, or earliest display start, in that order. It runs through the last display end, rounding up to the next sample. Temperature and RH checks use the whole run's extrema.
+- Keep accepted evidence separate from predictions. A simulation cannot supply missing measurements. Check `validation.scope`, `overallStatus` and `scenarios` for each candidate. The low-level `optimize(..., [])` supports evidence-only comparisons. Check `verification` before interpreting search results. An incomplete check cannot establish physical infeasibility.
+- Candidate margin uses the tightest evidence and simulated temperature or humidity limits. Electricity is the largest modeled total across scenarios, or `null` if unavailable. Assignment changes alone may leave the environment unchanged when the modeled physical inputs are identical.
+- The UI uses a 90-day synthetic baseline. The separate gallery experiment uses its own room and controls. Neither supplies real museum measurements.
+
+Run `npm run build` before `npm test` to refresh workspace exports. For the browser checks, run `node tools/offline-twin.mjs` followed by `python tools/check_twin.py` with Playwright Chromium installed.

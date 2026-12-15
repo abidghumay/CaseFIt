@@ -1,6 +1,6 @@
 export const SCHEMA_VERSION = '0.4.0';
 export const PHYSICS_ENGINE_VERSION = '0.3.0';
-export const VALIDATOR_VERSION = '0.4.0';
+export const VALIDATOR_VERSION = '0.5.0';
 
 /**
  * Deterministic canonical JSON stringify (sorted keys) for physical and validation hashes.

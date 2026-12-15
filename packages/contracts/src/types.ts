@@ -188,6 +188,9 @@ export interface WeatherSample {
 }
 
 export interface RunScenario {
+  startUtc?: string;
+  pressurePa?: number;
+  initialCases?: Array<{ caseId: string; tempK: number; humidityRatio: number }>;
   scenarioId: string;
   provenance: 'measured_logger' | 'representative_synthetic' | 'stress_test';
   weather: WeatherSample[];
@@ -213,7 +216,23 @@ export interface ClauseCheckFinding {
   evidenceVersions: string[];
 }
 
+export interface ScenarioCheck {
+  scenarioId: string;
+  provenance: RunScenario['provenance'];
+  inputHash: string;
+  modelVersion: string;
+  startUtc: string | null;
+  completedS: number;
+  electricalJ: number | null;
+  ranges: Record<string, { rh: NumericRange; temperatureK: NumericRange }>;
+  status: CheckStatus;
+  findings: ClauseCheckFinding[];
+  unknowns: string[];
+}
+
 export interface ValidationReport {
+  scope: 'evidence_only' | 'simulation';
+  scenarios: ScenarioCheck[];
   overallStatus: CheckStatus;
   revision: number;
   validationHash: string;
@@ -231,7 +250,8 @@ export interface Candidate {
   validation: ValidationReport;
   objectiveScores: {
     installationCost: number;
-    operatingEnergyJ: number;
+    /** Worst modeled scenario. Null when total electricity is unavailable. */
+    operatingEnergyJ: number | null;
     layoutDeviation: number;
     conservationMargin: number;
   };
@@ -240,6 +260,8 @@ export interface Candidate {
 }
 
 export interface OptimizationResult {
+  /** Search status describes the assignment search. Verification may still be incomplete. */
+  verification: 'evidence_only' | 'complete' | 'incomplete';
   searchStatus: SearchStatus;
   provedOptimalMoves: boolean;
   candidates: Candidate[];

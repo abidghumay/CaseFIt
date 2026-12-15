@@ -4,15 +4,17 @@ import {
   type ClauseVersion,
   type PlanRevision,
   type ReviewDecision,
+  type RunScenario,
   type ReviewPublication,
   type ValidationReport,
 } from '@casefit/contracts';
-import { computeCheckFingerprint, optimize, validate } from '@casefit/optimizer';
+import { assessLayout, computeCheckFingerprint, optimize, validate } from '@casefit/optimizer';
 
 export interface StoredProjectState {
   plan: PlanRevision;
   clauses: ClauseVersion[];
   evidence: CaseEvidence[];
+  scenarios?: RunScenario[];
   lastValidation?: ValidationReport;
   reviews: ReviewPublication[];
 }
@@ -32,6 +34,7 @@ export function applyPlanUpdate(
   nextPlan: PlanRevision,
   nextClauses: ClauseVersion[],
   nextEvidence: CaseEvidence[],
+  scenarios = state.scenarios,
 ): StoredProjectState {
   if (state.plan.revision !== expectedRevision) {
     throw new CaseFitError(
@@ -40,7 +43,9 @@ export function applyPlanUpdate(
     );
   }
 
-  const nextValidation = validate(null, nextClauses, nextPlan.layout, nextEvidence, nextPlan.revision);
+  const nextValidation = scenarios
+    ? assessLayout(nextPlan.layout, nextClauses, nextEvidence, scenarios, nextPlan.revision)
+    : validate(null, nextClauses, nextPlan.layout, nextEvidence, nextPlan.revision);
   const nextFingerprint = computeCheckFingerprint(nextPlan, nextValidation);
 
   const updatedReviews: ReviewPublication[] = state.reviews.map((rev) =>
@@ -51,6 +56,7 @@ export function applyPlanUpdate(
 
   return {
     plan: nextPlan,
+    scenarios,
     clauses: nextClauses,
     evidence: nextEvidence,
     lastValidation: nextValidation,
@@ -64,9 +70,10 @@ export function createReviewPublication(
   decision: ReviewDecision,
   timestampIso: string,
 ): ReviewPublication {
-  const validation =
-    state.lastValidation ??
-    validate(null, state.clauses, state.plan.layout, state.evidence, state.plan.revision);
+  const { plan, clauses, evidence, scenarios } = state;
+  const validation = scenarios
+    ? assessLayout(plan.layout, clauses, evidence, scenarios, plan.revision)
+    : validate(null, clauses, plan.layout, evidence, plan.revision);
   const checkFingerprint = computeCheckFingerprint(state.plan, validation);
 
   return {
@@ -82,5 +89,8 @@ export function createReviewPublication(
 }
 
 export function runCandidateSearch(state: StoredProjectState) {
-  return optimize(state.plan.layout, state.clauses, state.evidence, []);
+  const { plan, clauses, evidence, scenarios } = state;
+  if (!scenarios?.length)
+    throw new CaseFitError('INVALID_INPUT', 'Candidate verification requires a scenario');
+  return optimize(plan.layout, clauses, evidence, scenarios, undefined, plan.revision);
 }

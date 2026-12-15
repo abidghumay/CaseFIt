@@ -158,10 +158,7 @@ function checkEnvelopeClause(
     };
   }
 
-  if (
-    caseEvidence.applicableObjectIds &&
-    !caseEvidence.applicableObjectIds.includes(obj.objectId)
-  ) {
+  if (caseEvidence.applicableObjectIds && !caseEvidence.applicableObjectIds.includes(obj.objectId)) {
     return {
       status: 'needs_evidence_indeterminate',
       reasons: [`Evidence ${caseEvidence.revisionId} does not cover loading of ${obj.label}`],
@@ -249,13 +246,67 @@ export function validate(
   const findings: ClauseCheckFinding[] = [];
   const unknowns: string[] = [];
 
-  if (simulation?.validityFlags.indeterminate) {
-    unknowns.push(...simulation.validityFlags.reasons);
+  if (simulation) {
+    const { coverage, validityFlags, timestampsS } = simulation;
+    if (simulation.layoutHash !== computeCanonicalHash(layout)) unknowns.push('Stale simulation layout');
+    if (simulation.mode === 'interactive_preview') unknowns.push('Preview cannot verify a layout');
+    if (simulation.status !== 'completed' || validityFlags.indeterminate)
+      unknowns.push(`Simulation ${simulation.status}`, ...validityFlags.reasons);
+    const start = Date.parse(coverage.startUtc ?? '');
+    const end = start + coverage.completedS * 1000;
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      coverage.completedS !== coverage.requestedS ||
+      timestampsS.length < 2 ||
+      timestampsS.length !== coverage.samples ||
+      timestampsS[0] !== 0 ||
+      timestampsS.at(-1) !== coverage.completedS ||
+      layout.objects.some(
+        ({ displayInterval: d }) => !(start <= Date.parse(d.start) && end >= Date.parse(d.end)),
+      )
+    )
+      unknowns.push('Incomplete simulation coverage');
+    for (const { caseId } of layout.cases) {
+      const c = simulation.cases[caseId];
+      if (
+        !c ||
+        c.caseId !== caseId ||
+        c.tempK.length !== coverage.samples ||
+        c.rhFraction.length !== coverage.samples ||
+        [c.rhRange, c.tempRangeK].some(
+          (r) => !Number.isFinite(r.min) || !Number.isFinite(r.max) || r.min > r.max,
+        )
+      )
+        unknowns.push(`Missing or incomplete simulation for ${caseId}`);
+    }
   }
+  // Never evaluate stale or partial ranges against the current layout.
+  const usable = unknowns.length === 0 ? simulation : null;
 
   // 1. Physical case load & interior dimension checks
   for (const displayCase of layout.cases) {
     const assignedObjects = layout.objects.filter((o) => o.assignedCaseId === displayCase.caseId);
+    for (const obj of assignedObjects) {
+      const mounted = obj.mountedDimensionsM;
+      const inside = displayCase.interiorDimensionsM;
+      if (
+        mounted.widthM > inside.widthM ||
+        mounted.heightM > inside.heightM ||
+        mounted.depthM > inside.depthM
+      ) {
+        findings.push({
+          clauseId: `physical-fit-${displayCase.caseId}-${obj.objectId}`,
+          clauseVersion: 1,
+          objectId: obj.objectId,
+          caseId: displayCase.caseId,
+          metric: 'clear_opening',
+          status: 'conflicts_with_checked_conditions',
+          reasons: [`${obj.label} exceeds interior dimensions of ${displayCase.label}`],
+          evidenceVersions: [],
+        });
+      }
+    }
     const totalWeightKg = assignedObjects.reduce((sum, o) => sum + o.weightKg, 0);
     if (totalWeightKg > displayCase.maxLoadKg) {
       findings.push({
@@ -342,7 +393,7 @@ export function validate(
     const outcome =
       clause.metric === 'clear_opening'
         ? checkOpeningAccess(obj, displayCase, matchingEvidence)
-        : checkEnvelopeClause(clause, obj, displayCase, matchingEvidence, simulation);
+        : checkEnvelopeClause(clause, obj, displayCase, matchingEvidence, usable);
 
     if (outcome.status === 'needs_evidence_indeterminate') {
       unknowns.push(...outcome.reasons);
@@ -369,9 +420,7 @@ export function validate(
     for (const metric of uniformMetrics) {
       const relevantClauses = activeClauses.filter(
         (c) =>
-          c.state === 'verified' &&
-          c.metric === metric &&
-          caseObjects.some((o) => o.objectId === c.objectId),
+          c.state === 'verified' && c.metric === metric && caseObjects.some((o) => o.objectId === c.objectId),
       );
       if (relevantClauses.length < 2) continue;
 
@@ -435,23 +484,38 @@ export function validate(
   const validationHash = computeCanonicalHash({
     validatorVersion: VALIDATOR_VERSION,
     simulationHash: simulation?.inputHash ?? null,
-    clauses: activeClauses.map((c) => ({
-      id: c.clauseId,
-      v: c.version,
-      bounds: c.bounds,
-      state: c.state,
-    })),
-    evidence: evidence.map((e) => ({
-      id: e.evidenceId,
-      v: e.version,
-      rev: e.revisionId,
-      range: e.range,
-      open: e.measuredClearOpeningM,
-    })),
-    assignments: layout.objects.map((o) => ({ id: o.objectId, caseId: o.assignedCaseId })),
+    revision,
+    layout,
+    clauses: activeClauses,
+    evidence,
+    findings,
+    unknowns,
   });
 
   return {
+    scope: simulation ? 'simulation' : 'evidence_only',
+    scenarios: simulation
+      ? [
+          {
+            scenarioId: simulation.scenarioId,
+            provenance: simulation.provenance,
+            modelVersion: simulation.modelVersion,
+            inputHash: simulation.inputHash,
+            startUtc: simulation.coverage.startUtc,
+            completedS: simulation.coverage.completedS,
+            electricalJ: usable?.electricalJ ?? null,
+            ranges: Object.fromEntries(
+              Object.entries(usable?.cases ?? {}).map(([id, c]) => [
+                id,
+                { rh: c.rhRange, temperatureK: c.tempRangeK },
+              ]),
+            ),
+            status: overallStatus,
+            findings,
+            unknowns,
+          },
+        ]
+      : [],
     overallStatus,
     revision,
     validationHash,
@@ -461,10 +525,7 @@ export function validate(
   };
 }
 
-export function computeCheckFingerprint(
-  plan: PlanRevision,
-  validation: ValidationReport,
-): string {
+export function computeCheckFingerprint(plan: PlanRevision, validation: ValidationReport): string {
   return computeCanonicalHash({
     planId: plan.planId,
     revision: plan.revision,

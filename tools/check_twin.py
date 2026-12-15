@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import sys
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
@@ -10,6 +11,28 @@ dist = root / "app/ui/dist"
 assert (dist/"index.html").exists(), "Run the UI build first"
 out = root / "tools/cfd/runs"
 out.mkdir(exist_ok=True)
+def check_assignment(page):
+    page.get_by_text("unassigned -> Case C", exact=False).wait_for()
+    summary = page.get_by_role("region", name="Current plan simulation")
+    assert "90 days" in summary.inner_text()
+    assignment = page.get_by_label("assigned case", exact=False)
+    assignment.select_option("case-a")
+    page.get_by_text("conflicts_with_checked_conditions", exact=True).wait_for()
+    page.get_by_text("Case A -> Case C", exact=False).wait_for()
+    assignment.select_option("case-c")
+    page.get_by_text("meets_checked_conditions", exact=True).wait_for()
+    page.get_by_text("No object reassignments", exact=False).wait_for()
+    before = summary.inner_text()
+    assert "Case C" in before and "Predicted RH" in before
+    page.get_by_role("button", name="Environmental Twin").click()
+    assert summary.inner_text() == before
+    page.get_by_role("button", name="Constraints & Candidates").click()
+    assert assignment.input_value() == "case-c"
+    page.get_by_role("button", name="Amend Upper RH").click()
+    page.get_by_text("No verified feasible candidate found.").wait_for()
+    assert page.get_by_text("cand-1", exact=True).count() == 0
+    print("Passed assignment, revalidation, shared revision and recommendation invalidation")
+
 def check_study(page):
     study = page.get_by_role("region", name="Layout stress test")
     study.get_by_role("button", name="Compare both positions").click()
@@ -36,6 +59,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
     Thread(target=server.serve_forever,daemon=True).start()
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        assignment_page = browser.new_page()
+        assignment_errors = []
+        assignment_page.on("pageerror", lambda err: assignment_errors.append(str(err)))
+        assignment_page.goto(f"http://127.0.0.1:{server.server_port}/")
+        check_assignment(assignment_page)
+        assert not assignment_errors, assignment_errors
+        assignment_page.close()
         page = browser.new_page(viewport={"width":1150,"height":1040})
         errors = []
         fields = []
@@ -101,7 +131,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         assert page.get_by_role("button",name="Humidity").is_enabled()
         page.unroute("**/airflow/A-open.json")
         page.context.set_offline(True)
-        page.goto((root.parent / "CaseFit-Twin.html").as_uri())
+        offline = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root.parent / "CaseFit-Twin.html"
+        page.goto(offline.as_uri())
         page.get_by_text("CFD snapshot matched",exact=False).wait_for()
         page.get_by_role("button",name="Airflow").click()
         page.get_by_text("Saved 2D CFD",exact=False).wait_for()

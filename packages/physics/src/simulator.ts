@@ -376,7 +376,9 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
   const joules =
     samples === steps && m.equipment.every((u) => u.cop !== undefined) && !m.vents.length ? y[energy]! : null;
   return {
-    inputHash: computeCanonicalHash({ modelHash: m.inputHash, scenario: s, options: o }),
+    // A search deadline limits execution, but does not change the physical inputs.
+    inputHash: computeCanonicalHash({ modelHash: m.inputHash, scenario: s, options: { ...o, timeoutMs: undefined } }),
+    layoutHash: m.layoutHash,
     modelVersion: m.modelVersion,
     scenarioId: s.scenarioId,
     provenance: s.provenance,
@@ -426,3 +428,22 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
   };
 }
 export type SimulationResult = ReturnType<typeof simulate>;
+
+/** Cover every display interval, including the final sample. Never shorten a run to fit a budget. */
+export function simulateDisplay(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+  const starts = model.objects.map((o) => Date.parse(o.displayInterval.start));
+  const ends = model.objects.map((o) => Date.parse(o.displayInterval.end));
+  const first = Math.min(...starts);
+  const last = Math.max(...ends);
+  if (!Number.isFinite(first) || !Number.isFinite(last) || last <= first)
+    invalid('A valid display interval is required');
+  const startUtc = scenario.startUtc ?? scenario.weather[0]?.timestamp ?? new Date(first).toISOString();
+  const start = Date.parse(startUtc);
+  if (start > first) invalid('Scenario starts after display begins');
+  const steps = 1 + Math.ceil((last - start) / (1000 * scenario.timestepSeconds));
+  return simulate(model, { ...scenario, startUtc }, {
+    mode: scenario.provenance === 'stress_test' ? 'stress_test' : 'full_assessment',
+    steps,
+    timeoutMs,
+  });
+}

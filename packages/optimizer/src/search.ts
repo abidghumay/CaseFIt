@@ -5,9 +5,10 @@ import {
   type ClauseVersion,
   type OptimizationResult,
   type RoomLayout,
-  type RunScenario,
+  type ValidationReport,
 } from '@casefit/contracts';
-import { compile, simulate } from '@casefit/physics';
+import type { PhysicalLayout, PhysicalScenario } from '@casefit/physics';
+import { assessLayout } from './assessment.js';
 import { intersectSimultaneousLimits, validate } from './validator.js';
 
 export interface CuratorWeights {
@@ -42,6 +43,7 @@ function computeConservationMargin(
   layout: RoomLayout,
   clauses: ClauseVersion[],
   evidence: CaseEvidence[],
+  report: ValidationReport,
 ): number {
   let minMargin = Number.POSITIVE_INFINITY;
   for (const clause of clauses) {
@@ -51,29 +53,51 @@ function computeConservationMargin(
     const ev = evidence.find((e) => e.caseId === obj.assignedCaseId && e.metric === clause.metric);
     if (!ev?.range) continue;
     const margin = Math.min(ev.range.min - clause.bounds.min, clause.bounds.max - ev.range.max);
-    if (margin < minMargin) minMargin = margin;
+    minMargin = Math.min(minMargin, margin);
+    for (const check of report.scenarios) {
+      const ranges = check.ranges[obj.assignedCaseId]!;
+      const range =
+        clause.metric === 'relative_humidity'
+          ? ranges.rh
+          : clause.metric === 'temperature'
+            ? ranges.temperatureK
+            : null;
+      if (range)
+        minMargin = Math.min(minMargin, range.min - clause.bounds.min, clause.bounds.max - range.max);
+    }
   }
   return Number.isFinite(minMargin) ? Math.max(0, minMargin) : 0;
+}
+
+function worstEnergy(report: ValidationReport): number | null {
+  const runs = report.scenarios;
+  if (!runs.length || runs.some((r) => r.electricalJ === null)) return null;
+  return Math.max(...runs.map((r) => r.electricalJ!));
 }
 
 function weightedScore(c: Candidate, weights: CuratorWeights): number {
   return (
     weights.installationCost * c.objectiveScores.installationCost +
-    weights.operatingEnergy * c.objectiveScores.operatingEnergyJ +
+    (c.objectiveScores.operatingEnergyJ === null
+      ? 0
+      : weights.operatingEnergy * c.objectiveScores.operatingEnergyJ) +
     weights.layoutDeviation * c.objectiveScores.layoutDeviation -
     weights.conservationMargin * c.objectiveScores.conservationMargin
   );
 }
 
 function dominates(a: Candidate, b: Candidate): boolean {
+  const energyA = a.objectiveScores.operatingEnergyJ;
+  const energyB = b.objectiveScores.operatingEnergyJ;
+  const comparable = energyA !== null && energyB !== null;
   const betterOrEqual =
     a.objectiveScores.installationCost <= b.objectiveScores.installationCost &&
-    a.objectiveScores.operatingEnergyJ <= b.objectiveScores.operatingEnergyJ &&
+    (!comparable || energyA <= energyB) &&
     a.objectiveScores.layoutDeviation <= b.objectiveScores.layoutDeviation &&
     a.objectiveScores.conservationMargin >= b.objectiveScores.conservationMargin;
   const strictlyBetter =
     a.objectiveScores.installationCost < b.objectiveScores.installationCost ||
-    a.objectiveScores.operatingEnergyJ < b.objectiveScores.operatingEnergyJ ||
+    (comparable && energyA < energyB) ||
     a.objectiveScores.layoutDeviation < b.objectiveScores.layoutDeviation ||
     a.objectiveScores.conservationMargin > b.objectiveScores.conservationMargin;
   return betterOrEqual && strictlyBetter;
@@ -95,11 +119,12 @@ export function retainParetoAlternatives(candidates: Candidate[]): Candidate[] {
  * and independent physics finalist verification (Blueprint p. 5, 8).
  */
 export function optimize(
-  baseLayout: RoomLayout,
+  baseLayout: PhysicalLayout,
   clauses: ClauseVersion[],
   evidence: CaseEvidence[],
-  scenarios: RunScenario[],
+  scenarios: PhysicalScenario[],
   budget: SearchBudget = DEFAULT_BUDGET,
+  revision = 1,
 ): OptimizationResult & { paretoCandidates: Candidate[] } {
   const startMs = Date.now();
   const weights = budget.weights ?? DEFAULT_WEIGHTS;
@@ -110,6 +135,8 @@ export function optimize(
   let exploredStates = 0;
   let prunedStates = 0;
   let truncated = false;
+  let incomplete = false;
+  const deadline = startMs + budget.maxTimeMs;
   const candidates: Candidate[] = [];
   const rejectedReasons: string[] = [];
 
@@ -131,62 +158,45 @@ export function optimize(
           assignedCaseId: currentAssignment[o.objectId],
         })),
       };
-      const report = validate(null, clauses, candidateLayout, evidence);
-      if (report.overallStatus === 'meets_checked_conditions') {
-        // Independent finalist verification with physics & named stress scenarios
-        let simPassed = true;
-        for (const scenario of scenarios) {
-          const model = compile(candidateLayout);
-          const mode =
-            scenario.provenance === 'stress_test' ? 'stress_test' : 'full_assessment';
-          const sim = simulate(model, scenario, { mode });
-          const simReport = validate(sim, clauses, candidateLayout, evidence);
-          if (simReport.overallStatus !== 'meets_checked_conditions') {
-            simPassed = false;
-            const failReasons = simReport.findings
-              .filter((f) => f.status !== 'meets_checked_conditions')
-              .flatMap((f) => f.reasons.map((r) => `[${scenario.scenarioId}] ${r}`));
-            rejectedReasons.push(...failReasons);
-            break;
-          }
-        }
-
-        if (simPassed) {
-          const movesFromBase = objects.reduce(
-            (acc, o) =>
-              acc + (o.assignedCaseId && o.assignedCaseId !== currentAssignment[o.objectId] ? 1 : 0),
-            0,
-          );
-          const margin = computeConservationMargin(candidateLayout, clauses, evidence);
-          candidates.push({
-            candidateId: `cand-${candidates.length + 1}`,
-            assignments: { ...currentAssignment },
-            validation: report,
-            objectiveScores: {
-              installationCost: movesFromBase * 100,
-              operatingEnergyJ: 0,
-              layoutDeviation: movesFromBase,
-              conservationMargin: margin,
-            },
-            movesFromBase,
-            reasons: report.findings.flatMap((f) => f.reasons),
-          });
-        }
-      } else {
-        rejectedReasons.push(
-          ...report.findings
-            .filter((f) => f.status !== 'meets_checked_conditions')
-            .flatMap((f) => f.reasons),
-        );
+      // Empty scenarios are supported for explicitly evidence-only assignment searches.
+      const preliminary = validate(null, clauses, candidateLayout, evidence, revision);
+      const report =
+        scenarios.length && preliminary.overallStatus === 'meets_checked_conditions'
+          ? assessLayout(candidateLayout, clauses, evidence, scenarios, revision, deadline)
+          : preliminary;
+      if (Date.now() >= deadline) truncated = true;
+      if (report.overallStatus !== 'meets_checked_conditions') {
+        if (scenarios.length && report.overallStatus === 'needs_evidence_indeterminate') incomplete = true;
+        const prefix = report.scenarios.length === 1 ? `[${report.scenarios[0]!.scenarioId}] ` : '';
+        for (const reason of report.unknowns) rejectedReasons.push(prefix + reason);
+        for (const f of report.findings)
+          if (f.status !== 'meets_checked_conditions')
+            for (const reason of f.reasons) rejectedReasons.push(prefix + reason);
+        return;
       }
+
+      const movesFromBase = objects.filter(
+        (o) => o.assignedCaseId && o.assignedCaseId !== currentAssignment[o.objectId],
+      ).length;
+      candidates.push({
+        candidateId: `cand-${candidates.length + 1}`,
+        assignments: { ...currentAssignment },
+        validation: report,
+        objectiveScores: {
+          installationCost: movesFromBase * 100,
+          operatingEnergyJ: worstEnergy(report),
+          layoutDeviation: movesFromBase,
+          conservationMargin: computeConservationMargin(candidateLayout, clauses, evidence, report),
+        },
+        movesFromBase,
+        reasons: report.findings.flatMap((f) => f.reasons),
+      });
       return;
     }
 
     const obj = objects[objIdx]!;
     const allowedCases =
-      obj.pinned && obj.assignedCaseId
-        ? cases.filter((c) => c.caseId === obj.assignedCaseId)
-        : cases;
+      obj.pinned && obj.assignedCaseId ? cases.filter((c) => c.caseId === obj.assignedCaseId) : cases;
 
     for (const c of allowedCases) {
       // 1. Cheap static capacity & interior fit pruning
@@ -241,15 +251,12 @@ export function optimize(
   const topCandidates = candidates.slice(0, budget.maxCandidates);
   const paretoCandidates = retainParetoAlternatives(topCandidates);
 
-  const searchStatus = truncated
-    ? 'truncated'
-    : topCandidates.length > 0
-      ? 'exact_complete'
-      : 'infeasible';
+  const searchStatus = truncated ? 'truncated' : topCandidates.length > 0 ? 'exact_complete' : 'infeasible';
 
   return {
     searchStatus,
-    provedOptimalMoves: !truncated && topCandidates.length > 0,
+    verification: !scenarios.length ? 'evidence_only' : incomplete || truncated ? 'incomplete' : 'complete',
+    provedOptimalMoves: !truncated && !incomplete && topCandidates.length > 0,
     candidates: topCandidates,
     paretoCandidates,
     diagnostics: {

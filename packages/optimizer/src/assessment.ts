@@ -1,0 +1,80 @@
+import {
+  CaseFitError,
+  computeCanonicalHash,
+  type CaseEvidence,
+  type ClauseVersion,
+  type ValidationReport,
+} from '@casefit/contracts';
+import { compile, simulateDisplay, type PhysicalLayout, type PhysicalScenario } from '@casefit/physics';
+import { validate } from './validator.js';
+
+/** The same full-period checks apply to the current assignment and every finalist. */
+export function assessLayout(
+  layout: PhysicalLayout,
+  clauses: ClauseVersion[],
+  evidence: CaseEvidence[],
+  scenarios: PhysicalScenario[],
+  revision = 1,
+  deadlineMs = Infinity,
+): ValidationReport {
+  const reports: ValidationReport[] = [];
+  const failures: string[] = [];
+  if (!scenarios.length) failures.push('No assessment scenario provided');
+  let model: ReturnType<typeof compile> | undefined;
+  for (const scenario of scenarios) {
+    if (Date.now() >= deadlineMs) {
+      failures.push('Search deadline exceeded');
+      break;
+    }
+    try {
+      model ??= compile(layout);
+      const remaining = deadlineMs - Date.now();
+      if (remaining <= 0) {
+        failures.push('Search deadline exceeded');
+        break;
+      }
+      const result = simulateDisplay(model, scenario, Math.min(30000, remaining));
+      reports.push(validate(result, clauses, layout, evidence, revision));
+    } catch (error) {
+      if (!(error instanceof CaseFitError)) throw error;
+      failures.push(`[${scenario.scenarioId}] ${error.message}`);
+    }
+  }
+
+  if (reports.length === 1 && !failures.length) return reports[0]!;
+  const base = reports[0] ?? validate(null, clauses, layout, evidence, revision);
+  const checks = reports.flatMap((r) => r.scenarios);
+  const unknowns = [
+    ...failures,
+    ...checks.flatMap((c) => c.unknowns.map((reason) => `[${c.scenarioId}] ${reason}`)),
+    ...(!checks.length ? base.unknowns : []),
+  ];
+  const conflict = 'conflicts_with_checked_conditions';
+  const pass = 'meets_checked_conditions';
+  return {
+    ...base,
+    scope: 'simulation',
+    scenarios: checks,
+    findings: checks.length
+      ? checks.flatMap((c) =>
+          c.findings.map((f) => ({
+            ...f,
+            reasons: f.reasons.map((reason) => `[${c.scenarioId}] ${reason}`),
+          })),
+        )
+      : base.findings,
+    unknowns,
+    overallStatus:
+      base.overallStatus === conflict || checks.some((c) => c.status === conflict)
+        ? conflict
+        : unknowns.length || checks.some((c) => c.status !== pass)
+          ? 'needs_evidence_indeterminate'
+          : pass,
+    validationHash: computeCanonicalHash({
+      base: base.validationHash,
+      scenarios,
+      hashes: reports.map((r) => r.validationHash),
+      failures,
+    }),
+  };
+}

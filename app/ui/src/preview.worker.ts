@@ -1,4 +1,9 @@
-import { createSharedIntegrationFixture } from '@casefit/contracts';
+import { assessLayout, optimize, type CuratorWeights } from '@casefit/optimizer';
+import {
+  createSharedIntegrationFixture,
+  type SharedFixtureBundle,
+  type RunScenario,
+} from '@casefit/contracts';
 import { compile, gallery, humidityRatioFromTRH, simulate } from '@casefit/physics';
 
 function room(
@@ -45,17 +50,51 @@ function experiment(ambient: number, leak: number) {
   return { rh, minute: rh.findIndex((v) => v > 0.55) };
 }
 
+type AssessmentJob = SharedFixtureBundle & {
+  kind: 'assessment';
+  scenarios: RunScenario[];
+  weights: CuratorWeights;
+};
+
+function assessment({ plan, clauses, evidence, scenarios, weights }: AssessmentJob) {
+  if (!scenarios.length) throw Error('Missing assessment scenario');
+  const { layout, revision } = plan;
+  return {
+    validation: assessLayout(layout, clauses, evidence, scenarios, revision),
+    optimization: optimize(
+      layout,
+      clauses,
+      evidence,
+      scenarios,
+      {
+        maxStates: 5000,
+        maxTimeMs: 2000,
+        maxCandidates: 10,
+        weights,
+      },
+      revision,
+    ),
+  };
+}
+
 export type Job =
+  | AssessmentJob
   | { kind: 'room'; position: 'A' | 'B'; open: boolean; outage: boolean }
   | { kind: 'experiment'; ambient: number; leak: number };
-export type Answers = { room: ReturnType<typeof room>; experiment: ReturnType<typeof experiment> };
+export type Answers = {
+  assessment: ReturnType<typeof assessment>;
+  room: ReturnType<typeof room>;
+  experiment: ReturnType<typeof experiment>;
+};
 
 self.onmessage = ({ data }: MessageEvent<Job>) => {
   try {
     const result =
-      data.kind === 'room'
-        ? room(data.position, data.open, data.outage)
-        : experiment(data.ambient, data.leak);
+      data.kind === 'assessment'
+        ? assessment(data)
+        : data.kind === 'room'
+          ? room(data.position, data.open, data.outage)
+          : experiment(data.ambient, data.leak);
     self.postMessage({ result });
   } catch {
     self.postMessage({ error: 'Calculation failed. Adjust the inputs and try again.' });
