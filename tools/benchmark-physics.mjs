@@ -49,9 +49,16 @@ const priorFour = previous && {
   scenario: { ...priorDemo.scenario, initialCases: [] },
 };
 const priorConfigure = previous?.prepareVenue(layout.zones, 2);
-const runs = 30;
+const runs = Number(process.argv[4] ?? 30);
+if (!Number.isSafeInteger(runs) || runs < 2 || runs % 2 !== 0)
+  throw Error('Pass an even number of timed runs (at least 2)');
 const warmups = 6;
 const timings = {};
+const paired = {};
+function median(sorted) {
+  const half = sorted.length / 2;
+  return (sorted[half - 1] + sorted[half]) / 2;
+}
 function measure(name, current, previous) {
   const versions = previous
     ? [
@@ -73,8 +80,17 @@ function measure(name, current, previous) {
     const sorted = times.slice(warmups).sort((a, b) => a - b);
     timings[name + ' / ' + version] = {
       first: times[0],
-      median: (sorted[14] + sorted[15]) / 2,
-      p95: sorted[28],
+      median: median(sorted),
+      p95: sorted[Math.ceil(0.95 * runs) - 1],
+    };
+  }
+  if (previous) {
+    const samples = Object.fromEntries(versions.map(([label, , times]) => [label, times.slice(warmups)]));
+    const changes = samples.after.map((t, i) => 100 * (t / samples.before[i] - 1));
+    paired[name] = {
+      fasterPairs: changes.filter((v) => v < 0).length,
+      medianChangePct: median(changes.sort((a, b) => a - b)),
+      ...samples,
     };
   }
 }
@@ -135,6 +151,7 @@ if (process.argv[3])
         runs,
         warmups,
         timings,
+        paired,
       },
       null,
       2,

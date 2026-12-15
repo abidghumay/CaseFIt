@@ -132,6 +132,7 @@ export const ClauseVersionSchema = z.object({
     'clear_opening',
   ]),
   bounds: NumericRangeSchema,
+  requiredClearOpeningM: Dimensions2DSchema.optional(),
   units: z.string().min(1),
   effectiveDates: TimeIntervalSchema,
   source: z.object({

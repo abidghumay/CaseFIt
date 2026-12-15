@@ -1,7 +1,7 @@
 import { ENHANCED_VERSION, prepareVenue, type PhysicsModel } from './compiler.js';
 import { galleryInputs } from './gallery.js';
 import { invalid, type PhysicalScenario } from './inputs.js';
-import { simulate } from './simulator.js';
+import { simulateStudy } from './simulator.js';
 
 export const stresses = ['normal', 'heat', 'humidity', 'visitors', 'outage', 'cold'] as const;
 const variants = ['reference', 'leakageLow', 'leakageHigh', 'mixingLow', 'mixingHigh'] as const;
@@ -60,7 +60,7 @@ export function galleryTrials(open: boolean, enhanced = true) {
 // Keep the screening evidence even when the dry model reaches its limit.
 export function assessTrial(model: PhysicsModel, scenario: PhysicalScenario, caseId: string, steps: number) {
   if (!model.cases.some((c) => c.caseId === caseId)) invalid('Unknown study case');
-  const r = simulate(model, scenario, { mode: 'stress_test', steps });
+  const r = simulateStudy(model, scenario, steps);
   const a = r.cases[caseId];
   const ok = a && r.status === 'completed' && r.coverage.samples === steps;
   return {

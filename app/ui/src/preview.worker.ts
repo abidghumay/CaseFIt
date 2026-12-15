@@ -1,4 +1,4 @@
-import { assessLayout, optimize, type CuratorWeights } from '@casefit/optimizer';
+import { assessAndOptimize } from '@casefit/optimizer';
 import {
   createSharedIntegrationFixture,
   type SharedFixtureBundle,
@@ -53,28 +53,12 @@ function experiment(ambient: number, leak: number) {
 type AssessmentJob = SharedFixtureBundle & {
   kind: 'assessment';
   scenarios: RunScenario[];
-  weights: CuratorWeights;
 };
 
-function assessment({ plan, clauses, evidence, scenarios, weights }: AssessmentJob) {
+function assessment({ plan, clauses, evidence, scenarios }: AssessmentJob) {
   if (!scenarios.length) throw Error('Missing assessment scenario');
   const { layout, revision } = plan;
-  return {
-    validation: assessLayout(layout, clauses, evidence, scenarios, revision),
-    optimization: optimize(
-      layout,
-      clauses,
-      evidence,
-      scenarios,
-      {
-        maxStates: 5000,
-        maxTimeMs: 2000,
-        maxCandidates: 10,
-        weights,
-      },
-      revision,
-    ),
-  };
+  return assessAndOptimize(layout, clauses, evidence, scenarios, undefined, revision);
 }
 
 export type Job =

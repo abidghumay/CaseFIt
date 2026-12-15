@@ -1,3 +1,13 @@
+import type { ClauseMetric } from './types.js';
+
+export const canonicalUnits: Readonly<Record<ClauseMetric, string>> = Object.freeze({
+  relative_humidity: 'fraction',
+  temperature: 'K',
+  clear_opening: 'm',
+  illuminance_lux: 'lux',
+  lux_hours: 'lux-hours',
+});
+
 /**
  * SI unit normalization helpers.
  *

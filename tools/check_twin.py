@@ -31,7 +31,19 @@ def check_assignment(page):
     page.get_by_role("button", name="Amend Upper RH").click()
     page.get_by_text("No verified feasible candidate found.").wait_for()
     assert page.get_by_text("cand-1", exact=True).count() == 0
-    print("Passed assignment, revalidation, shared revision and recommendation invalidation")
+    page.get_by_role("button", name="Reset Fixture").click()
+    extract = page.get_by_role("button", name="Extract Proposed Clauses")
+    extract.click()
+    extract.click()
+    verify = page.get_by_role("button", name="Verify", exact=True)
+    assert verify.count() == 3, "Repeated extraction must not duplicate proposals"
+    verify.first.click()
+    assert verify.count() == 2
+    for _ in range(2):
+        page.get_by_role("button", name="Reject", exact=True).first.click()
+    assignment.select_option("case-c")
+    page.get_by_text("meets_checked_conditions", exact=True).wait_for()
+    print("Passed assignment, revalidation, proposal identity, rejection and recommendation invalidation")
 
 def check_study(page):
     study = page.get_by_role("region", name="Layout stress test")

@@ -6,7 +6,8 @@ import {
   type ValidationReport,
 } from '@casefit/contracts';
 import { compile, simulateDisplay, type PhysicalLayout, type PhysicalScenario } from '@casefit/physics';
-import { validate } from './validator.js';
+import { validateIndexed } from './validator.js';
+import { indexEvidence, type EvidenceIndex } from './coverage.js';
 
 /** The same full-period checks apply to the current assignment and every finalist. */
 export function assessLayout(
@@ -16,6 +17,30 @@ export function assessLayout(
   scenarios: PhysicalScenario[],
   revision = 1,
   deadlineMs = Infinity,
+): ValidationReport {
+  return assessIndexed(
+    layout,
+    clauses,
+    evidence,
+    scenarios,
+    revision,
+    deadlineMs,
+    indexEvidence(layout.cases, evidence),
+    compile,
+    simulateDisplay,
+  );
+}
+
+export function assessIndexed(
+  layout: PhysicalLayout,
+  clauses: ClauseVersion[],
+  evidence: CaseEvidence[],
+  scenarios: PhysicalScenario[],
+  revision: number,
+  deadlineMs: number,
+  index: EvidenceIndex,
+  configure: typeof compile,
+  run: typeof simulateDisplay,
 ): ValidationReport {
   const reports: ValidationReport[] = [];
   const failures: string[] = [];
@@ -27,14 +52,14 @@ export function assessLayout(
       break;
     }
     try {
-      model ??= compile(layout);
+      model ??= configure(layout);
       const remaining = deadlineMs - Date.now();
       if (remaining <= 0) {
         failures.push('Search deadline exceeded');
         break;
       }
-      const result = simulateDisplay(model, scenario, Math.min(30000, remaining));
-      reports.push(validate(result, clauses, layout, evidence, revision));
+      const result = run(model, scenario, Math.min(30000, remaining));
+      reports.push(validateIndexed(result, clauses, layout, evidence, revision, index));
     } catch (error) {
       if (!(error instanceof CaseFitError)) throw error;
       failures.push(`[${scenario.scenarioId}] ${error.message}`);
@@ -42,7 +67,7 @@ export function assessLayout(
   }
 
   if (reports.length === 1 && !failures.length) return reports[0]!;
-  const base = reports[0] ?? validate(null, clauses, layout, evidence, revision);
+  const base = reports[0] ?? validateIndexed(null, clauses, layout, evidence, revision, index);
   const checks = reports.flatMap((r) => r.scenarios);
   const unknowns = [
     ...failures,

@@ -12,17 +12,10 @@ export function App() {
     window.location.hash === '#physics' ? 'physics' : 'constraints',
   );
   const [fixture, setFixture] = useState(createSharedIntegrationFixture);
-  const [weights, setWeights] = useState({
-    installationCost: 1,
-    operatingEnergy: 0.2,
-    layoutDeviation: 1,
-    conservationMargin: 0.5,
-  });
   const { plan } = fixture;
   const assessment = usePreview({
     kind: 'assessment',
     ...fixture,
-    weights,
     scenarios: [
       {
         scenarioId: 'synthetic-room',
@@ -125,8 +118,6 @@ export function App() {
           <ConstraintsAndCandidatesView
             fixture={fixture}
             setFixture={setFixture}
-            weights={weights}
-            setWeights={setWeights}
             result={assessment?.value}
           />
         </section>

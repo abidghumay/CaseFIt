@@ -1,9 +1,4 @@
-import {
-  CaseFitError,
-  ClauseVersionSchema,
-  type ClauseVersion,
-  type NumericRange,
-} from '@casefit/contracts';
+import { CaseFitError, ClauseVersionSchema, type ClauseVersion, type NumericRange } from '@casefit/contracts';
 
 export type VerificationDecision = 'verified' | 'rejected';
 
@@ -39,6 +34,20 @@ export function verifyClause(
     });
   }
   return parsed.data;
+}
+
+/** Never let a single UI decision affect multiple versions or duplicate IDs. */
+export function decideProposal(
+  clauses: ClauseVersion[],
+  id: string,
+  version: number,
+  verifier: string,
+  decision: VerificationDecision,
+): ClauseVersion[] {
+  const matches = clauses.filter((c) => c.clauseId === id && c.version === version);
+  if (matches.length !== 1 || matches[0]!.state !== 'proposed')
+    throw new CaseFitError('STALE_REVISION', 'Expected one current proposal');
+  return clauses.map((c) => (c === matches[0] ? verifyClause(c, verifier, decision) : c));
 }
 
 /**

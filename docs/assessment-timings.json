@@ -1,0 +1,365 @@
+{
+  "baseline": "dbe70f3f9cd6870c58649a3c940d8600cc83404c",
+  "date": "2026-12-15",
+  "assessment": {
+    "warmups": 1,
+    "measured": 5,
+    "first": [
+      {
+        "label": "shared-90d",
+        "before": {
+          "ms": [
+            414.89,
+            364.84,
+            358.83,
+            365.1,
+            372.31
+          ],
+          "candidates": 1,
+          "medianMs": 365.1
+        },
+        "after": {
+          "ms": [
+            15.29,
+            12.79,
+            16.24,
+            8.62,
+            9.05
+          ],
+          "candidates": 1,
+          "simulations": 1,
+          "reuses": 1,
+          "medianMs": 12.79
+        }
+      },
+      {
+        "label": "four-objects-7d",
+        "before": {
+          "ms": [
+            255.37,
+            253.13,
+            280.32,
+            262.96,
+            272.33
+          ],
+          "candidates": 16,
+          "medianMs": 262.96
+        },
+        "after": {
+          "ms": [
+            37.81,
+            32.78,
+            33.61,
+            33.91,
+            31.26
+          ],
+          "candidates": 16,
+          "simulations": 1,
+          "reuses": 16,
+          "medianMs": 33.61
+        }
+      },
+      {
+        "label": "four-objects-90d",
+        "before": {
+          "ms": [
+            3484.53,
+            3541.77,
+            3912.84,
+            4877.44,
+            3868.98
+          ],
+          "candidates": 16,
+          "medianMs": 3868.98
+        },
+        "after": {
+          "ms": [
+            55.28,
+            59.22,
+            61.39,
+            58.72,
+            60.18
+          ],
+          "candidates": 16,
+          "simulations": 1,
+          "reuses": 16,
+          "medianMs": 59.22
+        }
+      },
+      {
+        "label": "scheduled-7d",
+        "before": {
+          "ms": [
+            360.05,
+            343.62,
+            352.36,
+            345.08,
+            340.79
+          ],
+          "candidates": 16,
+          "medianMs": 345.08
+        },
+        "after": {
+          "ms": [
+            62.5,
+            62.35,
+            68.67,
+            65.02,
+            61.96
+          ],
+          "candidates": 16,
+          "simulations": 1,
+          "reuses": 16,
+          "medianMs": 62.5
+        }
+      }
+    ],
+    "final": [
+      {
+        "label": "shared-90d",
+        "before": {
+          "ms": [
+            413.3,
+            382.83,
+            377.15,
+            369.8,
+            386.81
+          ],
+          "candidates": 1,
+          "medianMs": 382.83
+        },
+        "after": {
+          "ms": [
+            25.39,
+            12.01,
+            11.81,
+            9.08,
+            10.21
+          ],
+          "candidates": 1,
+          "simulations": 1,
+          "reuses": 1,
+          "medianMs": 11.81
+        }
+      },
+      {
+        "label": "four-objects-7d",
+        "before": {
+          "ms": [
+            281.4,
+            271.11,
+            269.76,
+            276.28,
+            274.74
+          ],
+          "candidates": 16,
+          "medianMs": 274.74
+        },
+        "after": {
+          "ms": [
+            38.81,
+            32.72,
+            32.6,
+            33.04,
+            32.66
+          ],
+          "candidates": 16,
+          "simulations": 1,
+          "reuses": 16,
+          "medianMs": 32.72
+        }
+      },
+      {
+        "label": "four-objects-90d",
+        "before": {
+          "ms": [
+            3587.58,
+            3949.28,
+            4299.61,
+            3830.5,
+            3409.37
+          ],
+          "candidates": 16,
+          "medianMs": 3830.5
+        },
+        "after": {
+          "ms": [
+            58.39,
+            53.73,
+            46.4,
+            51.81,
+            52.3
+          ],
+          "candidates": 16,
+          "simulations": 1,
+          "reuses": 16,
+          "medianMs": 52.3
+        }
+      },
+      {
+        "label": "scheduled-7d",
+        "before": {
+          "ms": [
+            333.5,
+            342.46,
+            322.95,
+            374.81,
+            342.48
+          ],
+          "candidates": 16,
+          "medianMs": 342.46
+        },
+        "after": {
+          "ms": [
+            58.82,
+            57.94,
+            55.53,
+            53.65,
+            54.21
+          ],
+          "candidates": 16,
+          "simulations": 1,
+          "reuses": 16,
+          "medianMs": 55.53
+        }
+      }
+    ]
+  },
+  "physics": {
+    "node": "v24.21.0",
+    "previous": "0.3.0-multizone.4",
+    "current": "0.3.0-multizone.4",
+    "runs": 30,
+    "warmups": 6,
+    "timings": {
+      "compile / before": {
+        "first": 2.4225999999999885,
+        "median": 0.9230999999999767,
+        "p95": 2.9049999999999727
+      },
+      "compile / after": {
+        "first": 2.1650000000000205,
+        "median": 0.8758499999999856,
+        "p95": 1.515800000000013
+      },
+      "place / before": {
+        "first": 0.6198999999999728,
+        "median": 0.5445999999999458,
+        "p95": 1.265100000000075
+      },
+      "place / after": {
+        "first": 1.085200000000043,
+        "median": 0.5251499999999965,
+        "p95": 1.0077999999999747
+      },
+      "24h four cases / before": {
+        "first": 31.23860000000002,
+        "median": 10.17795000000001,
+        "p95": 17.4298
+      },
+      "24h four cases / after": {
+        "first": 29.289600000000064,
+        "median": 9.430000000000007,
+        "p95": 14.173400000000015
+      },
+      "24h gallery A open / before": {
+        "first": 58.62959999999998,
+        "median": 19.077399999999898,
+        "p95": 21.848899999999958
+      },
+      "24h gallery A open / after": {
+        "first": 60.222999999999956,
+        "median": 19.02735000000007,
+        "p95": 25.289400000000114
+      },
+      "24h A with lining + local RH / before": {
+        "first": 37.5329999999999,
+        "median": 20.820650000000114,
+        "p95": 24.951100000000224
+      },
+      "24h A with lining + local RH / after": {
+        "first": 29.89449999999988,
+        "median": 20.801400000000285,
+        "p95": 26.147300000000087
+      },
+      "4096 schedule lookups / before": {
+        "first": 1.5219999999999345,
+        "median": 0.6024499999998625,
+        "p95": 0.9205000000001746
+      },
+      "4096 schedule lookups / after": {
+        "first": 1.5009000000000015,
+        "median": 0.6507500000002437,
+        "p95": 1.0163999999995212
+      }
+    }
+  },
+  "study": {
+    "node": "v24.21.0",
+    "version": "0.3.0-multizone.4",
+    "warmups": 1,
+    "runs": 4,
+    "timings": {
+      "after": {
+        "medianMs": 2511.799750000001,
+        "warmup": {
+          "openMs": 1452.8546999999999,
+          "closedMs": 1344.2675,
+          "totalMs": 2797.1222
+        },
+        "runs": [
+          {
+            "openMs": 1355.0785999999998,
+            "closedMs": 1219.2149999999992,
+            "totalMs": 2574.293599999999
+          },
+          {
+            "openMs": 1296.9426999999996,
+            "closedMs": 1217.3264,
+            "totalMs": 2514.2690999999995
+          },
+          {
+            "openMs": 1279.7029999999995,
+            "closedMs": 1145.6142,
+            "totalMs": 2425.3171999999995
+          },
+          {
+            "openMs": 1305.3085000000028,
+            "closedMs": 1204.0218999999997,
+            "totalMs": 2509.3304000000026
+          }
+        ]
+      },
+      "before": {
+        "medianMs": 2447.5906999999997,
+        "warmup": {
+          "openMs": 1442.0987,
+          "closedMs": 1181.7572,
+          "totalMs": 2623.8559
+        },
+        "runs": [
+          {
+            "openMs": 1248.8446999999996,
+            "closedMs": 1181.2775000000001,
+            "totalMs": 2430.1222
+          },
+          {
+            "openMs": 1258.7258999999995,
+            "closedMs": 1190.3577000000005,
+            "totalMs": 2449.0836
+          },
+          {
+            "openMs": 1306.0809000000008,
+            "closedMs": 1163.6844999999994,
+            "totalMs": 2469.7654
+          },
+          {
+            "openMs": 1278.0095000000001,
+            "closedMs": 1168.0882999999994,
+            "totalMs": 2446.0977999999996
+          }
+        ]
+      }
+    }
+  }
+}

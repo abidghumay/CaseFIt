@@ -144,6 +144,8 @@ export interface ClauseVersion {
   metric: ClauseMetric;
   /** Bounds in SI or canonical fraction (e.g. RH as 0..1 fraction, T in K, opening in m) */
   bounds: NumericRange;
+  /** Both dimensions in the mounted orientation. Legacy scalar bounds apply to width. */
+  requiredClearOpeningM?: Dimensions2D;
   /** Original/canonical unit tag for auditability */
   units: string;
   effectiveDates: TimeInterval;
@@ -266,7 +268,10 @@ export interface OptimizationResult {
   provedOptimalMoves: boolean;
   candidates: Candidate[];
   diagnostics: {
+    /** Attempted assignments including pruned branches. */
     exploredStates: number;
+    simulations: number;
+    simulationReuses: number;
     prunedStates: number;
     budgetMs: number;
     elapsedMs: number;

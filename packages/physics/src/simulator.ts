@@ -1,4 +1,4 @@
-import { computeCanonicalHash } from '@casefit/contracts';
+import { canonicalStringify, computeCanonicalHash } from '@casefit/contracts';
 import { z } from 'zod';
 import { createAirflow, RHO, Unsupported } from './airflow.js';
 import { balances } from './balances.js';
@@ -7,7 +7,13 @@ import { nowMs, scenarioBudget } from './budget.js';
 import { ScenarioSchema, invalid, parse, type PhysicalScenario } from './inputs.js';
 import { createLighting } from './lighting.js';
 import { rollingSwing, series } from './metrics.js';
-import { dewPointFromW, relativeHumidityFromTW } from './psychrometrics.js';
+import {
+  dewPointFromW,
+  isSupersaturated,
+  relativeHumidityFromTW,
+  SUPERSATURATION_LIMIT,
+  validAirState,
+} from './psychrometrics.js';
 export type { CaseTimeSeries } from './metrics.js';
 
 const Options = z.object({
@@ -20,7 +26,30 @@ const Options = z.object({
 });
 export type SimulationOptions = z.input<typeof Options>;
 
+function simulationHash(model: PhysicsModel, scenario: PhysicalScenario, options: SimulationOptions) {
+  return computeCanonicalHash({
+    modelHash: model.inputHash,
+    scenario,
+    options: { ...options, timeoutMs: undefined },
+  });
+}
+
 export function simulate(model: PhysicsModel, scenario: PhysicalScenario, options: SimulationOptions) {
+  return runSimulation(model, scenario, options, true);
+}
+
+// A study retains case histories only. Room air is still integrated, checked
+// at every accepted state and included in step control and work limits.
+export function simulateStudy(model: PhysicsModel, scenario: PhysicalScenario, steps: number) {
+  return runSimulation(model, scenario, { mode: 'stress_test', steps }, false);
+}
+
+function runSimulation(
+  model: PhysicsModel,
+  scenario: PhysicalScenario,
+  options: SimulationOptions,
+  reportCells: boolean,
+) {
   const started = nowMs();
   requireCompiled(model);
   scenarioBudget(scenario);
@@ -108,26 +137,26 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     y[i] = init?.tempK ?? room.baselineTempK;
     y[i + N] = init?.humidityRatio ?? room.baselineHumidityRatio;
   });
-  const all = [
-    ...m.cells.map((c) => series(c.id, steps, false)),
-    ...m.cases.map((c) =>
-      series(
-        c.caseId,
-        steps,
-        !!c.pose &&
-          (m.lights.length > 0 || !!m.env.site) &&
-          !m.openings.some(
-            (a) =>
-              !a.toZoneId &&
-              a.zoneId === c.zoneId &&
-              (!m.env.site ||
-                !s.weather.length ||
-                a.visibleTransmittance === undefined ||
-                a.diffuseFactor === undefined),
-          ),
-      ),
+  const cells = reportCells ? m.cells.map((c) => series(c.id, steps, false)) : [];
+  const cases = m.cases.map((c) =>
+    series(
+      c.caseId,
+      steps,
+      !!c.pose &&
+        (m.lights.length > 0 || !!m.env.site) &&
+        !m.openings.some(
+          (a) =>
+            !a.toZoneId &&
+            a.zoneId === c.zoneId &&
+            (!m.env.site ||
+              !s.weather.length ||
+              a.visibleTransmittance === undefined ||
+              a.diffuseFactor === undefined),
+        ),
     ),
-  ];
+  );
+  const all = cells.concat(cases);
+  const firstReported = reportCells ? 0 : n;
   const tolerances = new Float64Array(energy);
   tolerances.fill(3 * o.toleranceK, 0, N);
   tolerances.fill(3 * o.toleranceW, N);
@@ -143,7 +172,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
       y[l.state + 1] = l.buffer.kgPerRh * l.buffer.initialRh;
       assumptions.add('Finite-rate linear moisture storage and constant latent heat.');
     }
-    all[l.air]!.surface = {
+    cases[l.index]!.surface = {
       tempK: new Float64Array(steps),
       storedKg: l.buffer ? new Float64Array(steps) : null,
       dewPointK: Array<number | null>(steps).fill(null),
@@ -184,17 +213,25 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
   const hasSolar = !!m.env.site && m.openings.some((o) => !o.toZoneId);
   let lightingUpdates = 0;
   let light: ReturnType<typeof lighting> = { lux: [], power: 0 };
+  function flagSupersaturation(id: string) {
+    reasons.add('Supersaturation at ' + id + ' (condensation unsupported)');
+  }
   const record = (index?: number) => {
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < firstReported; i++) {
+      const T = y[i]!,
+        w = y[N + i]!;
+      if (!validAirState(T, w)) throw new RangeError('Unphysical state at ' + m.cells[i]!.id);
+      if (isSupersaturated(T, w, s.pressurePa)) flagSupersaturation(m.cells[i]!.id);
+    }
+    for (let i = firstReported; i < N; i++) {
       const T = y[i]!,
         w = y[N + i]!,
-        a = all[i]!;
-      if (!Number.isFinite(T + w) || T < 173 || T > 373 || w < 0 || w > 1)
-        throw new RangeError('Unphysical state at ' + a.caseId);
+        a = all[i - firstReported]!;
+      if (!validAirState(T, w)) throw new RangeError('Unphysical state at ' + a.caseId);
       const rh = relativeHumidityFromTW(T, w, s.pressurePa);
-      if (rh > 1 + 1e-9) {
+      if (rh > SUPERSATURATION_LIMIT) {
         a.supersaturationDetected = true;
-        reasons.add('Supersaturation at ' + a.caseId + ' (condensation unsupported)');
+        flagSupersaturation(a.caseId);
       }
       a.tempRangeK.min = Math.min(a.tempRangeK.min, T);
       a.tempRangeK.max = Math.max(a.tempRangeK.max, T);
@@ -208,7 +245,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
       }
     }
     for (const l of m.linings) {
-      const surface = all[l.air]!.surface!;
+      const surface = cases[l.index]!.surface!;
       const temp = y[l.state]!,
         stored = y[l.state + 1]!;
       if (!(temp >= 173 && temp <= 373 && stored >= 0 && stored <= (l.buffer?.kgPerRh ?? 0) + 1e-12))
@@ -286,6 +323,11 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     stage(tmp, k, at, lux);
     for (let i = 0; i < input.length; i++) out[i] = input[i]! + step * k[i]!;
   }
+  // Between scheduled changes the right-hand side is autonomous without
+  // sunlight. Only skip RK stages at an exact fixed point, including power.
+  // Exclude light and flow networks with separate integrals or diagnostics.
+  const canHold = !m.openings.length && !m.vents.length && !m.lights.length;
+  const zero = (v: number) => v === 0;
   let initialOpeningFlows: typeof flow.exchanges = [];
   let samples = 0,
     status: 'completed' | 'unsupported' | 'numerical_failure' = 'completed';
@@ -303,6 +345,11 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
         if (nowMs() >= deadline) throw new Unsupported('Simulation deadline exceeded');
         if ((accepted + rejected + 1) * work > 200_000_000)
           throw new Unsupported('Simulation work budget exceeded');
+        if (canHold && firstRate.every(zero)) {
+          t = stop;
+          if (t === changes[eventIndex]) forcing();
+          continue;
+        }
         const step = Math.min(h, stop - t, stabilityLimit, movingSun ? 60 : Infinity);
         if (!Number.isFinite(step) || t + step === t || accepted + rejected > 2500000)
           throw new RangeError('Integration limit');
@@ -326,7 +373,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
           continue;
         }
         for (let i = 0; i < m.cases.length; i++) {
-          const a = all[n + i]!;
+          const a = cases[i]!;
           const incident = movingSun ? (firstLux[i]! + secondLux[i]!) / 2 : (light.lux[i] ?? 0);
           if (a.luxHours !== null) a.luxHours += (incident * step) / 3600;
         }
@@ -377,7 +424,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     samples === steps && m.equipment.every((u) => u.cop !== undefined) && !m.vents.length ? y[energy]! : null;
   return {
     // A search deadline limits execution, but does not change the physical inputs.
-    inputHash: computeCanonicalHash({ modelHash: m.inputHash, scenario: s, options: { ...o, timeoutMs: undefined } }),
+    inputHash: simulationHash(m, s, o),
     layoutHash: m.layoutHash,
     modelVersion: m.modelVersion,
     scenarioId: s.scenarioId,
@@ -385,8 +432,8 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
     mode,
     units: { temperature: 'K', humidityRatio: 'kg/kg', relativeHumidity: 'fraction', time: 's' } as const,
     timestampsS: samples === steps ? timestampsS : timestampsS.slice(0, samples),
-    cases: Object.fromEntries(samples ? m.cases.map((c, i) => [c.caseId, all[n + i]!]) : []),
-    cells: Object.fromEntries(samples ? m.cells.map((c, i) => [c.id, all[i]!]) : []),
+    cases: Object.fromEntries(samples ? cases.map((a) => [a.caseId, a]) : []),
+    cells: Object.fromEntries(samples ? cells.map((a) => [a.caseId, a]) : []),
     objects: Object.fromEntries(
       receivers.map((obj) => {
         const reason = !obj.covered
@@ -397,7 +444,7 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
               ? 'Unassigned object'
               : obj.transmission === undefined
                 ? 'Unknown light transmission'
-                : all[n + obj.cell]!.luxHours === null
+                : cases[obj.cell]!.luxHours === null
                   ? 'Case-top light unavailable'
                   : null;
         return [obj.objectId, { luxHours: reason ? null : obj.exposure, reason }];
@@ -430,7 +477,9 @@ export function simulate(model: PhysicsModel, scenario: PhysicalScenario, option
 export type SimulationResult = ReturnType<typeof simulate>;
 
 /** Cover every display interval, including the final sample. Never shorten a run to fit a budget. */
-export function simulateDisplay(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+function displayInputs(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+  requireCompiled(model);
+  scenarioBudget(scenario);
   const starts = model.objects.map((o) => Date.parse(o.displayInterval.start));
   const ends = model.objects.map((o) => Date.parse(o.displayInterval.end));
   const first = Math.min(...starts);
@@ -441,9 +490,73 @@ export function simulateDisplay(model: PhysicsModel, scenario: PhysicalScenario,
   const start = Date.parse(startUtc);
   if (start > first) invalid('Scenario starts after display begins');
   const steps = 1 + Math.ceil((last - start) / (1000 * scenario.timestepSeconds));
-  return simulate(model, { ...scenario, startUtc }, {
-    mode: scenario.provenance === 'stress_test' ? 'stress_test' : 'full_assessment',
-    steps,
-    timeoutMs,
-  });
+  return {
+    input: { ...scenario, startUtc },
+    options: {
+      mode: scenario.provenance === 'stress_test' ? ('stress_test' as const) : ('full_assessment' as const),
+      steps,
+      timeoutMs,
+    },
+  };
+}
+
+export function simulateDisplay(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+  const { input, options } = displayInputs(model, scenario, timeoutMs);
+  return simulate(model, input, options);
+}
+
+/**
+ * Scoped to one assignment search. Assignments affect only object light receivers,
+ * never the air balances. Disable reuse whenever a transmission is configured.
+ * Compare full canonical inputs, without relying on a short hash for equivalence.
+ */
+export function createDisplayRunner() {
+  const cache = new Map<string, SimulationResult>();
+  const stats = { simulations: 0, simulationReuses: 0 };
+  const clone = (globalThis as unknown as { structuredClone?: <T>(x: T) => T }).structuredClone;
+  let lastModel: PhysicsModel | undefined,
+    thermalKey = '';
+  function run(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+    const { input, options } = displayInputs(model, scenario, timeoutMs);
+    const eligible =
+      clone &&
+      !model.env.objectLight?.length &&
+      options.steps * (model.cells.length + model.cases.length + model.linings.length) <= 150000;
+    let key = '';
+    if (eligible) {
+      if (model !== lastModel) {
+        // All derived geometry is deterministic from these compiled inputs.
+        thermalKey = canonicalStringify({
+          version: model.modelVersion,
+          env: model.env,
+          zones: model.zones,
+          cases: model.cases,
+          objects: model.objects.map(({ assignedCaseId, ...rest }) => rest),
+        });
+        lastModel = model;
+      }
+      const parsed = parse(ScenarioSchema, input);
+      const opts = parse(Options, options);
+      key = thermalKey + canonicalStringify({ scenario: parsed, steps: opts.steps, mode: opts.mode });
+      const saved = cache.get(key);
+      if (saved) {
+        stats.simulationReuses++;
+        const result = clone(saved);
+        result.layoutHash = model.layoutHash;
+        result.inputHash = simulationHash(model, parsed, opts);
+        for (const obj of model.objects) {
+          result.objects[obj.objectId] = {
+            luxHours: null,
+            reason: obj.assignedCaseId ? 'Unknown light transmission' : 'Unassigned object',
+          };
+        }
+        return result;
+      }
+    }
+    stats.simulations++;
+    const result = simulate(model, input, options);
+    if (eligible && result.status === 'completed' && cache.size < 4) cache.set(key, clone(result));
+    return result;
+  }
+  return { run, stats };
 }

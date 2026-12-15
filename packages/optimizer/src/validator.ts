@@ -14,6 +14,7 @@ import {
   type TimeInterval,
   type ValidationReport,
 } from '@casefit/contracts';
+import { indexEvidence, overlap, peakLoad, type EvidenceIndex } from './coverage.js';
 import type { SimulationResult } from '@casefit/physics';
 
 export interface TimeSlice {
@@ -46,10 +47,6 @@ function intervalsOverlap(aStartMs: number, aEndMs: number, bStartMs: number, bE
   return aStartMs < bEndMs && bStartMs < aEndMs;
 }
 
-function intervalCovers(outerStart: string, outerEnd: string, innerStart: string, innerEnd: string): boolean {
-  return Date.parse(outerStart) <= Date.parse(innerStart) && Date.parse(outerEnd) >= Date.parse(innerEnd);
-}
-
 /**
  * Intersect simultaneous uniform environmental bounds (e.g. RH or Temperature)
  * for multiple clauses active at the same time in the same uniformly mixed case.
@@ -73,10 +70,17 @@ export function intersectSimultaneousLimits(boundsList: NumericRange[]): {
   return { feasible: true, intersection: { min, max } };
 }
 
+type OpeningOrientations = Map<
+  string,
+  Array<{ from: number; to: number; normal: boolean; rotated: boolean }>
+>;
+
 function checkOpeningAccess(
+  clause: ClauseVersion,
   obj: ExhibitionObject,
   displayCase: DisplayCase,
   openingEvidence: CaseEvidence | undefined,
+  orientations: OpeningOrientations,
 ): { status: CheckStatus; reasons: string[]; evidenceVersions: string[] } {
   if (!openingEvidence || !openingEvidence.measuredClearOpeningM) {
     return {
@@ -86,19 +90,18 @@ function checkOpeningAccess(
     };
   }
 
-  if (openingEvidence.configurationId !== displayCase.configurationId) {
-    return {
-      status: 'needs_evidence_indeterminate',
-      reasons: [`Stale opening evidence for ${displayCase.label} (configuration mismatch)`],
-      evidenceVersions: [openingEvidence.revisionId],
-    };
-  }
-
   const measured = openingEvidence.measuredClearOpeningM;
-  const required = obj.requiredClearOpeningM;
+  const required = {
+    widthM: Math.max(
+      obj.requiredClearOpeningM.widthM,
+      clause.requiredClearOpeningM?.widthM ?? 0,
+      clause.bounds.min,
+    ),
+    heightM: Math.max(obj.requiredClearOpeningM.heightM, clause.requiredClearOpeningM?.heightM ?? 0),
+  };
 
   if (obj.allowedOrientation === 'straight_in_fixed') {
-    const fitsWidth = measured.widthM >= required.widthM;
+    const fitsWidth = measured.widthM >= required.widthM && measured.widthM <= clause.bounds.max;
     const fitsHeight = measured.heightM >= required.heightM;
     if (fitsWidth && fitsHeight) {
       return {
@@ -119,9 +122,23 @@ function checkOpeningAccess(
     };
   }
 
-  const fitsNormal = measured.widthM >= required.widthM && measured.heightM >= required.heightM;
-  const fitsRotated = measured.widthM >= required.heightM && measured.heightM >= required.widthM;
-  if (fitsNormal || fitsRotated) {
+  const fitsNormal =
+    measured.widthM >= required.widthM &&
+    measured.widthM <= clause.bounds.max &&
+    measured.heightM >= required.heightM;
+  const fitsRotated =
+    measured.widthM >= required.heightM &&
+    measured.heightM >= required.widthM &&
+    measured.heightM <= clause.bounds.max;
+  const period = overlap(obj.displayInterval, clause.effectiveDates)!;
+  const previous = orientations.get(obj.objectId) ?? [];
+  const compatible = previous.every(
+    (p) =>
+      p.to <= period.from || period.to <= p.from || (fitsNormal && p.normal) || (fitsRotated && p.rotated),
+  );
+  previous.push({ ...period, normal: fitsNormal, rotated: fitsRotated });
+  orientations.set(obj.objectId, previous);
+  if (compatible && (fitsNormal || fitsRotated)) {
     return {
       status: 'meets_checked_conditions',
       reasons: [`${displayCase.label} clear opening meets rotatable requirement`],
@@ -130,14 +147,15 @@ function checkOpeningAccess(
   }
   return {
     status: 'conflicts_with_checked_conditions',
-    reasons: [`${displayCase.label} clear opening too small in all permitted orientations`],
+    reasons: [
+      `${displayCase.label} has no permitted opening orientation satisfying simultaneous requirements`,
+    ],
     evidenceVersions: [openingEvidence.revisionId],
   };
 }
 
 function checkEnvelopeClause(
   clause: ClauseVersion,
-  obj: ExhibitionObject,
   displayCase: DisplayCase,
   caseEvidence: CaseEvidence | undefined,
   simulation: SimulationResult | null,
@@ -147,37 +165,6 @@ function checkEnvelopeClause(
       status: 'needs_evidence_indeterminate',
       reasons: [`Missing ${clause.metric} evidence for ${displayCase.label}`],
       evidenceVersions: [],
-    };
-  }
-
-  if (caseEvidence.configurationId !== displayCase.configurationId) {
-    return {
-      status: 'needs_evidence_indeterminate',
-      reasons: [`Stale ${clause.metric} evidence for ${displayCase.label} (configuration mismatch)`],
-      evidenceVersions: [caseEvidence.revisionId],
-    };
-  }
-
-  if (caseEvidence.applicableObjectIds && !caseEvidence.applicableObjectIds.includes(obj.objectId)) {
-    return {
-      status: 'needs_evidence_indeterminate',
-      reasons: [`Evidence ${caseEvidence.revisionId} does not cover loading of ${obj.label}`],
-      evidenceVersions: [caseEvidence.revisionId],
-    };
-  }
-
-  if (
-    !intervalCovers(
-      caseEvidence.timeCoverage.start,
-      caseEvidence.timeCoverage.end,
-      obj.displayInterval.start,
-      obj.displayInterval.end,
-    )
-  ) {
-    return {
-      status: 'needs_evidence_indeterminate',
-      reasons: [`Incomplete time coverage for ${displayCase.label} (${clause.metric})`],
-      evidenceVersions: [caseEvidence.revisionId],
     };
   }
 
@@ -240,7 +227,26 @@ export function validate(
   evidence: CaseEvidence[],
   revision = 1,
 ): ValidationReport {
-  const activeClauses = clauses.filter((c) => c.state !== 'superseded');
+  return validateIndexed(
+    simulation,
+    clauses,
+    layout,
+    evidence,
+    revision,
+    indexEvidence(layout.cases, evidence),
+  );
+}
+
+/** Internal to a single assessment job. The public validate API always builds its own index. */
+export function validateIndexed(
+  simulation: SimulationResult | null,
+  clauses: ClauseVersion[],
+  layout: RoomLayout,
+  evidence: CaseEvidence[],
+  revision: number,
+  resolve: EvidenceIndex,
+): ValidationReport {
+  const activeClauses = clauses.filter((c) => c.state !== 'superseded' && c.state !== 'rejected');
   const caseById = new Map(layout.cases.map((c) => [c.caseId, c]));
   const objectById = new Map(layout.objects.map((o) => [o.objectId, o]));
   const findings: ClauseCheckFinding[] = [];
@@ -284,9 +290,22 @@ export function validate(
   // Never evaluate stale or partial ranges against the current layout.
   const usable = unknowns.length === 0 ? simulation : null;
 
+  const byCase = new Map<string, ExhibitionObject[]>();
+  const limitsByCase = new Map<string, ClauseVersion[]>();
+  const orientations: OpeningOrientations = new Map();
+  for (const obj of layout.objects) {
+    if (!obj.assignedCaseId || !caseById.has(obj.assignedCaseId)) {
+      unknowns.push('Missing assignment for ' + obj.objectId);
+      continue;
+    }
+    const group = byCase.get(obj.assignedCaseId) ?? [];
+    group.push(obj);
+    byCase.set(obj.assignedCaseId, group);
+  }
+
   // 1. Physical case load & interior dimension checks
   for (const displayCase of layout.cases) {
-    const assignedObjects = layout.objects.filter((o) => o.assignedCaseId === displayCase.caseId);
+    const assignedObjects = byCase.get(displayCase.caseId) ?? [];
     for (const obj of assignedObjects) {
       const mounted = obj.mountedDimensionsM;
       const inside = displayCase.interiorDimensionsM;
@@ -307,7 +326,7 @@ export function validate(
         });
       }
     }
-    const totalWeightKg = assignedObjects.reduce((sum, o) => sum + o.weightKg, 0);
+    const totalWeightKg = peakLoad(assignedObjects);
     if (totalWeightKg > displayCase.maxLoadKg) {
       findings.push({
         clauseId: `physical-load-${displayCase.caseId}`,
@@ -386,14 +405,18 @@ export function validate(
       continue;
     }
 
-    const matchingEvidence = evidence.find(
-      (ev) => ev.caseId === displayCase.caseId && ev.metric === clause.metric,
-    );
-
+    if (!overlap(obj.displayInterval, clause.effectiveDates)) {
+      unknowns.push('Clause outside display period: ' + clause.clauseId);
+      continue;
+    }
+    const group = limitsByCase.get(displayCase.caseId) ?? [];
+    group.push(clause);
+    limitsByCase.set(displayCase.caseId, group);
+    const matchingEvidence = resolve(displayCase.caseId, obj, clause);
     const outcome =
       clause.metric === 'clear_opening'
-        ? checkOpeningAccess(obj, displayCase, matchingEvidence)
-        : checkEnvelopeClause(clause, obj, displayCase, matchingEvidence, usable);
+        ? checkOpeningAccess(clause, obj, displayCase, matchingEvidence, orientations)
+        : checkEnvelopeClause(clause, displayCase, matchingEvidence, usable);
 
     if (outcome.status === 'needs_evidence_indeterminate') {
       unknowns.push(...outcome.reasons);
@@ -414,14 +437,11 @@ export function validate(
   // 3. Cross-lender simultaneous uniform limit intersection per (case, metric, time slice)
   const uniformMetrics: ClauseMetric[] = ['relative_humidity', 'temperature'];
   for (const displayCase of layout.cases) {
-    const caseObjects = layout.objects.filter((o) => o.assignedCaseId === displayCase.caseId);
+    const caseObjects = byCase.get(displayCase.caseId) ?? [];
     if (caseObjects.length < 2) continue;
 
     for (const metric of uniformMetrics) {
-      const relevantClauses = activeClauses.filter(
-        (c) =>
-          c.state === 'verified' && c.metric === metric && caseObjects.some((o) => o.objectId === c.objectId),
-      );
+      const relevantClauses = (limitsByCase.get(displayCase.caseId) ?? []).filter((c) => c.metric === metric);
       if (relevantClauses.length < 2) continue;
 
       const slices = partitionTimeAxis([

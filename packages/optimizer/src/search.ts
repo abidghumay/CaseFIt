@@ -1,5 +1,7 @@
 import {
   VALIDATOR_VERSION,
+  CaseFitError,
+  type ExhibitionObject,
   type Candidate,
   type CaseEvidence,
   type ClauseVersion,
@@ -7,50 +9,40 @@ import {
   type RoomLayout,
   type ValidationReport,
 } from '@casefit/contracts';
-import type { PhysicalLayout, PhysicalScenario } from '@casefit/physics';
-import { assessLayout } from './assessment.js';
-import { intersectSimultaneousLimits, validate } from './validator.js';
-
-export interface CuratorWeights {
-  installationCost: number;
-  operatingEnergy: number;
-  layoutDeviation: number;
-  conservationMargin: number;
-}
+import {
+  createDisplayRunner,
+  prepareVenue,
+  type PhysicalLayout,
+  type PhysicalScenario,
+} from '@casefit/physics';
+import { assessIndexed } from './assessment.js';
+import { indexEvidence, overlap, peakLoad, type EvidenceIndex } from './coverage.js';
+import { validateIndexed } from './validator.js';
 
 export interface SearchBudget {
   maxStates: number;
   maxTimeMs: number;
   maxCandidates: number;
-  weights?: CuratorWeights;
 }
-
-const DEFAULT_WEIGHTS: CuratorWeights = {
-  installationCost: 1.0,
-  operatingEnergy: 0.2,
-  layoutDeviation: 1.0,
-  conservationMargin: 0.5,
-};
 
 const DEFAULT_BUDGET: SearchBudget = {
   maxStates: 5000,
   maxTimeMs: 2000,
   maxCandidates: 10,
-  weights: DEFAULT_WEIGHTS,
 };
 
 function computeConservationMargin(
-  layout: RoomLayout,
+  objects: Map<string, ExhibitionObject>,
   clauses: ClauseVersion[],
-  evidence: CaseEvidence[],
+  resolve: EvidenceIndex,
   report: ValidationReport,
 ): number {
   let minMargin = Number.POSITIVE_INFINITY;
   for (const clause of clauses) {
     if (clause.state !== 'verified' || clause.metric === 'clear_opening') continue;
-    const obj = layout.objects.find((o) => o.objectId === clause.objectId);
+    const obj = objects.get(clause.objectId);
     if (!obj?.assignedCaseId) continue;
-    const ev = evidence.find((e) => e.caseId === obj.assignedCaseId && e.metric === clause.metric);
+    const ev = resolve(obj.assignedCaseId, obj, clause);
     if (!ev?.range) continue;
     const margin = Math.min(ev.range.min - clause.bounds.min, clause.bounds.max - ev.range.max);
     minMargin = Math.min(minMargin, margin);
@@ -75,17 +67,6 @@ function worstEnergy(report: ValidationReport): number | null {
   return Math.max(...runs.map((r) => r.electricalJ!));
 }
 
-function weightedScore(c: Candidate, weights: CuratorWeights): number {
-  return (
-    weights.installationCost * c.objectiveScores.installationCost +
-    (c.objectiveScores.operatingEnergyJ === null
-      ? 0
-      : weights.operatingEnergy * c.objectiveScores.operatingEnergyJ) +
-    weights.layoutDeviation * c.objectiveScores.layoutDeviation -
-    weights.conservationMargin * c.objectiveScores.conservationMargin
-  );
-}
-
 function dominates(a: Candidate, b: Candidate): boolean {
   const energyA = a.objectiveScores.operatingEnergyJ;
   const energyB = b.objectiveScores.operatingEnergyJ;
@@ -108,16 +89,63 @@ function dominates(a: Candidate, b: Candidate): boolean {
  * layout deviation, and conservation margin (Blueprint p. 8).
  */
 export function retainParetoAlternatives(candidates: Candidate[]): Candidate[] {
-  return candidates.filter((cand, idx) =>
-    candidates.every((other, otherIdx) => idx === otherIdx || !dominates(other, cand)),
+  // Compare each distinct score vector once. Equal-score assignments are all alternatives.
+  const groups = new Map<string, Candidate[]>();
+  for (const candidate of candidates) {
+    const key = JSON.stringify(candidate.objectiveScores);
+    const group = groups.get(key);
+    if (group) group.push(candidate);
+    else groups.set(key, [candidate]);
+  }
+  const vectors = [...groups.values()].map((group) => group[0]!);
+  const retained = new Set(
+    vectors
+      .filter((a) => !vectors.some((b) => dominates(b, a)))
+      .map((a) => JSON.stringify(a.objectiveScores)),
   );
+  return candidates.filter((c) => retained.has(JSON.stringify(c.objectiveScores)));
 }
 
-/**
- * Exact assignment search (branch-and-bound) for small layouts,
- * with cross-lender pruning, curator weights, Pareto retention,
- * and independent physics finalist verification (Blueprint p. 5, 8).
- */
+function assignmentJob(
+  base: PhysicalLayout,
+  clauses: ClauseVersion[],
+  evidence: CaseEvidence[],
+  scenarios: PhysicalScenario[],
+  revision: number,
+) {
+  const index = indexEvidence(base.cases, evidence);
+  const { run, stats } = createDisplayRunner();
+  let configure: ReturnType<typeof prepareVenue> | undefined;
+  function assess(layout: PhysicalLayout, deadline = Infinity) {
+    return assessIndexed(
+      layout,
+      clauses,
+      evidence,
+      scenarios,
+      revision,
+      deadline,
+      index,
+      (l) => (configure ??= prepareVenue(base.zones, base.environment?.cellSizeM))(l),
+      run,
+    );
+  }
+  return { index, assess, stats };
+}
+
+/** Share one bounded job across the current plan and its alternative assignments. */
+export function assessAndOptimize(
+  layout: PhysicalLayout,
+  clauses: ClauseVersion[],
+  evidence: CaseEvidence[],
+  scenarios: PhysicalScenario[],
+  budget: SearchBudget = DEFAULT_BUDGET,
+  revision = 1,
+) {
+  const job = assignmentJob(layout, clauses, evidence, scenarios, revision);
+  const validation = job.assess(layout);
+  return { validation, optimization: search(layout, clauses, evidence, scenarios, budget, revision, job) };
+}
+
 export function optimize(
   baseLayout: PhysicalLayout,
   clauses: ClauseVersion[],
@@ -126,11 +154,62 @@ export function optimize(
   budget: SearchBudget = DEFAULT_BUDGET,
   revision = 1,
 ): OptimizationResult & { paretoCandidates: Candidate[] } {
+  return search(
+    baseLayout,
+    clauses,
+    evidence,
+    scenarios,
+    budget,
+    revision,
+    assignmentJob(baseLayout, clauses, evidence, scenarios, revision),
+  );
+}
+
+function search(
+  baseLayout: PhysicalLayout,
+  clauses: ClauseVersion[],
+  evidence: CaseEvidence[],
+  scenarios: PhysicalScenario[],
+  budget: SearchBudget,
+  revision: number,
+  job: ReturnType<typeof assignmentJob>,
+): OptimizationResult & { paretoCandidates: Candidate[] } {
+  if (
+    !Number.isSafeInteger(budget.maxStates) ||
+    budget.maxStates < 1 ||
+    !Number.isSafeInteger(budget.maxCandidates) ||
+    budget.maxCandidates < 1 ||
+    !Number.isFinite(budget.maxTimeMs) ||
+    budget.maxTimeMs <= 0
+  )
+    throw new CaseFitError('INVALID_INPUT', 'Expected positive search limits');
   const startMs = Date.now();
-  const weights = budget.weights ?? DEFAULT_WEIGHTS;
-  const objects = baseLayout.objects;
-  const cases = baseLayout.cases;
-  const activeVerifiedClauses = clauses.filter((c) => c.state === 'verified');
+  const { objects, cases } = baseLayout;
+  const byId = new Map(cases.map((c) => [c.caseId, c]));
+  const occupants = new Map(cases.map((c) => [c.caseId, [] as ExhibitionObject[]]));
+  const limits = new Map<string, { from: number; to: number; min: number; max: number; metric: string }[]>();
+  const original = new Map(objects.map((o) => [o.objectId, o]));
+  for (const clause of clauses) {
+    if (clause.state !== 'verified' || !['relative_humidity', 'temperature'].includes(clause.metric))
+      continue;
+    const obj = original.get(clause.objectId);
+    const period = obj && overlap(obj.displayInterval, clause.effectiveDates);
+    if (!period) continue;
+    const group = limits.get(clause.objectId) ?? [];
+    group.push({ ...period, ...clause.bounds, metric: clause.metric });
+    limits.set(clause.objectId, group);
+  }
+  // Intervals on a line intersect iff every simultaneous pair intersects.
+  function incompatible(obj: ExhibitionObject, group: ExhibitionObject[]) {
+    const incoming = limits.get(obj.objectId);
+    if (!incoming) return false;
+    for (const other of group)
+      for (const a of incoming)
+        for (const b of limits.get(other.objectId) ?? [])
+          if (a.metric === b.metric && a.from < b.to && b.from < a.to && (a.min > b.max || b.min > a.max))
+            return true;
+    return false;
+  }
 
   let exploredStates = 0;
   let prunedStates = 0;
@@ -138,19 +217,13 @@ export function optimize(
   let incomplete = false;
   const deadline = startMs + budget.maxTimeMs;
   const candidates: Candidate[] = [];
-  const rejectedReasons: string[] = [];
-
-  const currentAssignment: Record<string, string> = {};
-  const caseLoadKg: Record<string, number> = Object.fromEntries(cases.map((c) => [c.caseId, 0]));
-
+  const rejectedReasons = new Set<string>();
+  const reject = (reason: string) => {
+    if (rejectedReasons.size < 100) rejectedReasons.add(reason);
+  };
+  const currentAssignment: Record<string, string> = Object.create(null);
   function dfs(objIdx: number): void {
-    if (exploredStates >= budget.maxStates || Date.now() - startMs >= budget.maxTimeMs) {
-      truncated = true;
-      return;
-    }
-
     if (objIdx === objects.length) {
-      exploredStates++;
       const candidateLayout: RoomLayout = {
         ...baseLayout,
         objects: objects.map((o) => ({
@@ -159,19 +232,19 @@ export function optimize(
         })),
       };
       // Empty scenarios are supported for explicitly evidence-only assignment searches.
-      const preliminary = validate(null, clauses, candidateLayout, evidence, revision);
+      const preliminary = validateIndexed(null, clauses, candidateLayout, evidence, revision, job.index);
       const report =
         scenarios.length && preliminary.overallStatus === 'meets_checked_conditions'
-          ? assessLayout(candidateLayout, clauses, evidence, scenarios, revision, deadline)
+          ? job.assess(candidateLayout, deadline)
           : preliminary;
       if (Date.now() >= deadline) truncated = true;
       if (report.overallStatus !== 'meets_checked_conditions') {
         if (scenarios.length && report.overallStatus === 'needs_evidence_indeterminate') incomplete = true;
         const prefix = report.scenarios.length === 1 ? `[${report.scenarios[0]!.scenarioId}] ` : '';
-        for (const reason of report.unknowns) rejectedReasons.push(prefix + reason);
+        for (const reason of report.unknowns) reject(prefix + reason);
         for (const f of report.findings)
           if (f.status !== 'meets_checked_conditions')
-            for (const reason of f.reasons) rejectedReasons.push(prefix + reason);
+            for (const reason of f.reasons) reject(prefix + reason);
         return;
       }
 
@@ -186,7 +259,12 @@ export function optimize(
           installationCost: movesFromBase * 100,
           operatingEnergyJ: worstEnergy(report),
           layoutDeviation: movesFromBase,
-          conservationMargin: computeConservationMargin(candidateLayout, clauses, evidence, report),
+          conservationMargin: computeConservationMargin(
+            new Map(candidateLayout.objects.map((o) => [o.objectId, o])),
+            clauses,
+            job.index,
+            report,
+          ),
         },
         movesFromBase,
         reasons: report.findings.flatMap((f) => f.reasons),
@@ -195,62 +273,54 @@ export function optimize(
     }
 
     const obj = objects[objIdx]!;
-    const allowedCases =
-      obj.pinned && obj.assignedCaseId ? cases.filter((c) => c.caseId === obj.assignedCaseId) : cases;
-
+    const pin = obj.pinned && obj.assignedCaseId;
+    const allowedCases = pin ? (byId.has(pin) ? [byId.get(pin)!] : []) : cases;
     for (const c of allowedCases) {
-      // 1. Cheap static capacity & interior fit pruning
-      const nextLoad = (caseLoadKg[c.caseId] ?? 0) + obj.weightKg;
-      const fitsInterior =
-        obj.mountedDimensionsM.widthM <= c.interiorDimensionsM.widthM &&
-        obj.mountedDimensionsM.heightM <= c.interiorDimensionsM.heightM &&
-        obj.mountedDimensionsM.depthM <= c.interiorDimensionsM.depthM;
-
-      if (nextLoad > c.maxLoadKg || !fitsInterior) {
+      if (exploredStates >= budget.maxStates || Date.now() >= deadline) {
+        truncated = true;
+        return;
+      }
+      exploredStates++;
+      const group = occupants.get(c.caseId)!;
+      const { widthM, heightM, depthM } = obj.mountedDimensionsM;
+      const inside = c.interiorDimensionsM;
+      if (
+        widthM > inside.widthM ||
+        heightM > inside.heightM ||
+        depthM > inside.depthM ||
+        peakLoad([...group, obj]) > c.maxLoadKg
+      ) {
         prunedStates++;
-        rejectedReasons.push(`${obj.label} exceeds interior/weight capacity of ${c.label}`);
+        reject(obj.label + ' exceeds interior/weight capacity of ' + c.label);
         continue;
       }
-
-      // 2. Partial cross-lender RH compatibility pruning
-      const assignedIdsInCase = Object.entries(currentAssignment)
-        .filter(([, cid]) => cid === c.caseId)
-        .map(([oid]) => oid);
-      const rhBoundsInCase = activeVerifiedClauses
-        .filter(
-          (cl) =>
-            cl.metric === 'relative_humidity' &&
-            (cl.objectId === obj.objectId || assignedIdsInCase.includes(cl.objectId)),
-        )
-        .map((cl) => cl.bounds);
-      if (rhBoundsInCase.length >= 2 && !intersectSimultaneousLimits(rhBoundsInCase).feasible) {
+      if (incompatible(obj, group)) {
         prunedStates++;
-        rejectedReasons.push(`Pruned cross-lender RH conflict in ${c.label} with ${obj.label}`);
+        reject('Simultaneous environmental conflict in ' + c.label + ' with ' + obj.label);
         continue;
       }
-
+      group.push(obj);
       currentAssignment[obj.objectId] = c.caseId;
-      caseLoadKg[c.caseId] = nextLoad;
       dfs(objIdx + 1);
       delete currentAssignment[obj.objectId];
-      caseLoadKg[c.caseId] = nextLoad - obj.weightKg;
+      group.pop();
       if (truncated) return;
     }
   }
 
   dfs(0);
 
-  // Stable tie-break: movesFromBase asc, weightedScore asc, deterministic assignment string
-  candidates.sort((a, b) => {
-    if (a.movesFromBase !== b.movesFromBase) return a.movesFromBase - b.movesFromBase;
-    const diff = weightedScore(a, weights) - weightedScore(b, weights);
-    if (Math.abs(diff) > 1e-9) return diff;
-    return JSON.stringify(a.assignments).localeCompare(JSON.stringify(b.assignments));
-  });
-
+  // Cost and deviation are fixed multiples of moves. Keep the minimum-move guarantee.
+  candidates.sort(
+    (a, b) =>
+      a.movesFromBase - b.movesFromBase ||
+      b.objectiveScores.conservationMargin - a.objectiveScores.conservationMargin ||
+      (a.objectiveScores.operatingEnergyJ ?? Infinity) - (b.objectiveScores.operatingEnergyJ ?? Infinity) ||
+      JSON.stringify(a.assignments).localeCompare(JSON.stringify(b.assignments)),
+  );
+  const paretoCandidates = retainParetoAlternatives(candidates);
   const topCandidates = candidates.slice(0, budget.maxCandidates);
-  const paretoCandidates = retainParetoAlternatives(topCandidates);
-
+  if (Date.now() >= deadline) truncated = true;
   const searchStatus = truncated ? 'truncated' : topCandidates.length > 0 ? 'exact_complete' : 'infeasible';
 
   return {
@@ -260,12 +330,13 @@ export function optimize(
     candidates: topCandidates,
     paretoCandidates,
     diagnostics: {
+      ...job.stats,
       exploredStates,
       prunedStates,
       budgetMs: budget.maxTimeMs,
       elapsedMs: Date.now() - startMs,
       engineVersion: VALIDATOR_VERSION,
-      rejectedReasons: Array.from(new Set(rejectedReasons)),
+      rejectedReasons: [...rejectedReasons],
     },
   };
 }
