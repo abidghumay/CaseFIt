@@ -12,38 +12,70 @@ assert (dist/"index.html").exists(), "Run the UI build first"
 out = root / "tools/cfd/runs"
 out.mkdir(exist_ok=True)
 def check_assignment(page):
-    page.get_by_text("unassigned -> Case C", exact=False).wait_for()
-    summary = page.get_by_role("region", name="Current plan simulation")
-    assert "90 days" in summary.inner_text()
-    assignment = page.get_by_label("assigned case", exact=False)
-    assignment.select_option("case-a")
-    page.get_by_text("conflicts_with_checked_conditions", exact=True).wait_for()
-    page.get_by_text("Case A -> Case C", exact=False).wait_for()
-    assignment.select_option("case-c")
-    page.get_by_text("meets_checked_conditions", exact=True).wait_for()
-    page.get_by_text("No object reassignments", exact=False).wait_for()
-    before = summary.inner_text()
-    assert "Case C" in before and "Predicted RH" in before
-    page.get_by_role("button", name="Environmental Twin").click()
-    assert summary.inner_text() == before
-    page.get_by_role("button", name="Constraints & Candidates").click()
-    assert assignment.input_value() == "case-c"
-    page.get_by_role("button", name="Amend Upper RH").click()
-    page.get_by_text("No verified feasible candidate found.").wait_for()
-    assert page.get_by_text("cand-1", exact=True).count() == 0
-    page.get_by_role("button", name="Reset Fixture").click()
-    extract = page.get_by_role("button", name="Extract Proposed Clauses")
-    extract.click()
-    extract.click()
-    verify = page.get_by_role("button", name="Verify", exact=True)
-    assert verify.count() == 3, "Repeated extraction must not duplicate proposals"
-    verify.first.click()
-    assert verify.count() == 2
+    page.set_default_timeout(15000)
+    def click(name):
+        page.get_by_role('button', name=name, exact=True).click()
+    page.get_by_text('Case B fails opening width',exact=False).wait_for()
+    click('2D plan')
+    pos = page.get_by_label('X position',exact=False)
+    box = page.locator('g.move').nth(1).bounding_box()
+    x,y = box['x']+box['width']/2,box['y']+box['height']/2
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x+24,y+8,steps=3)
+    page.mouse.up()
+    assert float(pos.input_value())>6
+    click('Undo')
+    assert pos.input_value()=='6'
+    click('Run checks')
+    page.get_by_text('Local assessment · Revision 1').wait_for()
+    assert '90 days' in page.locator('main').inner_text()
+    click('Apply to draft')
+    page.get_by_text('All checked conditions are met').wait_for()
+    click('Save & run checks')
+    page.get_by_text('Local assessment · Revision 2').wait_for()
+    click('Review')
+    page.get_by_role('checkbox').check()
+    click('Record local decision')
+    page.get_by_text('Changes requested · recorded locally').wait_for()
+    page.reload()
+    page.get_by_text('All checked conditions are met').wait_for()
+    click('Inventory')
+    page.get_by_role('button',name='Mounted textile').click()
+    assignment = page.get_by_label('Assigned case')
+    assert assignment.input_value()=='case-c'
+    assignment.select_option('case-a')
+    page.get_by_text('Conflict',exact=True).first.wait_for()
+    assignment.select_option('case-c')
+    click('Environment')
+    page.locator('.chart svg').wait_for()
+    click('Requirements')
+    page.get_by_role('spinbutton',name='Maximum').first.fill('51')
+    click('Verify')
+    click('Save & run checks')
+    page.get_by_text('Local assessment · Revision 3').wait_for()
+    page.get_by_text('No verified alternative found').wait_for()
+    click('Review')
+    page.get_by_text('stale',exact=True).wait_for()
+    click('Requirements')
+    page.get_by_text('Add requirements',exact=True).click()
+    page.locator('details').filter(has_text='Add requirements').get_by_label('Source ID').fill('new-source')
+    page.locator('details').filter(has_text='Add requirements').get_by_label('Source revision').fill('2')
     for _ in range(2):
-        page.get_by_role("button", name="Reject", exact=True).first.click()
-    assignment.select_option("case-c")
-    page.get_by_text("meets_checked_conditions", exact=True).wait_for()
-    print("Passed assignment, revalidation, proposal identity, rejection and recommendation invalidation")
+        page.locator('textarea').fill('Maintain 48-55% RH and 18-22 C. Access: 85 x 45 cm clear opening.')
+        click('Extract proposals')
+    verify = page.get_by_role('button',name='Verify',exact=True)
+    assert verify.count()==3
+    verify.first.click()
+    assert verify.count()==2
+    for _ in range(2):
+        page.locator('article').filter(has=verify).first.get_by_role('button',name='Reject').click()
+    assert verify.count()==0
+    page.set_viewport_size({'width':390,'height':844})
+    for name in ['Requirements','Checks','Environment','Review','Designer']:
+        click(name)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
+    print('Passed drag, undo, full assessment, saved assignment, amendment, stale review, extraction, rejection and mobile tabs')
 
 def check_study(page):
     study = page.get_by_role("region", name="Layout stress test")

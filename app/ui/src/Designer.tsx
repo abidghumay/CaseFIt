@@ -1,0 +1,626 @@
+import { lazy, Suspense, useState } from 'react';
+import {
+  Box,
+  Boxes,
+  Package,
+  Plus,
+  Map,
+  Trash2,
+  ChevronRight,
+  Scan,
+  RotateCw,
+  Move,
+  MapPin,
+  Layers3,
+  LockKeyhole,
+  Focus,
+} from 'lucide-react';
+import { humidityRatioFromTRH, relativeHumidityFromTW } from '@casefit/physics';
+import { starter, localAccess } from '@casefit/studio';
+import { Num, Text, Dates, uid, round, Status, type Props } from './fields.js';
+import { PlanView, bounds, area } from './PlanView.js';
+import type { ValidationReport } from '@casefit/contracts';
+const Gallery = lazy(() => import('./Gallery.js'));
+type DProps = Props & {
+  report?: ValidationReport;
+  go: (s: 'Checks' | 'Requirements' | 'Environment') => void;
+};
+export function Designer({ draft, change, report, go }: DProps) {
+  const { layout } = draft.plan;
+  const { zones, cases, objects, environment: env } = layout;
+  const [id, select] = useState(cases[1]?.caseId ?? cases[0]?.caseId ?? zones[0]!.zoneId);
+  const [flat, setFlat] = useState(false);
+  const [mode, show] = useState<'details' | 'inventory'>('details');
+  const [failed, setFailed] = useState(false);
+  const ci = cases.findIndex((c) => c.caseId === id),
+    oi = objects.findIndex((o) => o.objectId === id);
+  const zi = Math.max(
+    0,
+    zones.findIndex((r) => r.zoneId === id),
+  );
+  const c = cases[ci],
+    o = objects[oi],
+    r = zones[zi]!,
+    p = env.placements.find((p) => p.caseId === id);
+  const content = objects.filter((o) => o.assignedCaseId === id);
+  const findings = report?.findings.filter((f) => f.caseId === id) ?? [];
+  const issue = findings.find((f) => f.status !== 'meets_checked_conditions');
+  const active = c ?? o ?? r;
+  const pick = (v: string) => {
+    select(v);
+    show('details');
+  };
+  const add = (kind: 'case' | 'object') => {
+    const newId = uid(kind);
+    const seed = starter(localAccess).plan.layout;
+    change((d) => {
+      const l = d.plan.layout;
+      if (kind === 'object')
+        l.objects.push({
+          ...seed.objects[0]!,
+          objectId: newId,
+          label: 'New object',
+          collectionsRecordId: '',
+          assignedCaseId: c?.caseId,
+          displayInterval: d.plan.interval,
+        });
+      else {
+        const b = bounds(r.polygonM);
+        const loc = { xM: round(b.left + b.w / 2), yM: round(b.top - b.h * 0.2) };
+        l.cases.push({
+          ...seed.cases[0]!,
+          caseId: newId,
+          label: 'Case ' + (cases.length + 1),
+          zoneId: r.zoneId,
+          configurationId: uid('config'),
+          evidenceIds: [],
+        });
+        l.environment.placements.push({ ...seed.environment.placements[0]!, caseId: newId, ...loc });
+      }
+    });
+    pick(newId);
+  };
+  const move = (k: 'xM' | 'yM' | 'baseM' | 'widthM' | 'heightM' | 'depthM' | 'rotationDeg', v: number) =>
+    change((d) => {
+      d.plan.layout.environment.placements.find((p) => p.caseId === id)![k] = v;
+    });
+  const dims = [
+    ['widthM', 'Width'],
+    ['heightM', 'Height'],
+    ['depthM', 'Depth'],
+  ] as const;
+  const remove = () => {
+    if (!window.confirm('Remove ' + active.label + ' and its linked inputs from this draft?')) return;
+    change((d) => {
+      const l = d.plan.layout,
+        e = l.environment;
+      if (c) {
+        l.cases.splice(ci, 1);
+        e.placements = e.placements.filter((p) => p.caseId !== id);
+        e.linings = e.linings?.filter((p) => p.caseId !== id);
+        e.objectLight = e.objectLight?.filter((t) => !content.some((o) => o.objectId === t.objectId));
+        for (const a of l.objects) if (a.assignedCaseId === id) delete a.assignedCaseId;
+        d.evidence = d.evidence.filter((v) => v.caseId !== id);
+        for (const s of d.scenarios) s.initialCases = s.initialCases.filter((v) => v.caseId !== id);
+      } else if (o) {
+        l.objects.splice(oi, 1);
+        d.clauses = d.clauses.filter((v) => v.objectId !== id);
+        e.objectLight = e.objectLight?.filter((v) => v.objectId !== id);
+        for (const a of d.evidence) a.applicableObjectIds = a.applicableObjectIds?.filter((v) => v !== id);
+      } else l.zones.splice(zi, 1);
+    });
+    pick(zones.find((z) => z.zoneId !== id)?.zoneId ?? zones[0]!.zoneId);
+  };
+  const assigned = (object: (typeof objects)[number]) => (
+    <label>
+      Assigned case
+      <select
+        value={object.assignedCaseId ?? ''}
+        onChange={(e) =>
+          change((d) => {
+            const a = d.plan.layout.objects.find((a) => a.objectId === object.objectId)!;
+            a.assignedCaseId = e.target.value || undefined;
+            if (!a.assignedCaseId)
+              d.plan.layout.environment.objectLight = d.plan.layout.environment.objectLight?.filter(
+                (t) => t.objectId !== a.objectId,
+              );
+          })
+        }
+      >
+        <option value="">Unassigned</option>
+        {cases.map((v) => (
+          <option key={v.caseId} value={v.caseId}>
+            {v.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="editor">
+      <div className="drawing">
+        <div className="stage">
+          <div className="modes tools">
+            <button className={flat ? 'on' : ''} onClick={() => setFlat(true)}>
+              <Map />
+              2D plan
+            </button>
+            <button className={!flat ? 'on' : ''} disabled={failed} onClick={() => setFlat(false)}>
+              <Box />
+              3D view
+            </button>
+          </div>
+          <button className="roompick" onClick={() => pick(r.zoneId)}>
+            <Scan />
+            {r.label}
+            <span>{zones.reduce((a, r) => a + area(r.polygonM), 0).toFixed(1)} m²</span>
+          </button>
+          {flat ? (
+            <PlanView {...{ draft, change, selected: id, select: pick }} />
+          ) : (
+            <Suspense fallback={<p className="loading">Building gallery…</p>}>
+              <Gallery
+                layout={layout}
+                selected={id}
+                select={pick}
+                fallback={() => {
+                  setFlat(true);
+                  setFailed(true);
+                }}
+              />
+            </Suspense>
+          )}
+          <div className="hint">
+            {failed ? '3D requires WebGL. ' : ''}
+            {flat ? 'Drag cases · 1 m grid' : 'Drag to orbit · Select a case label'}
+          </div>
+        </div>
+        <div className="summary">
+          <div className="row">
+            <Status status={report?.overallStatus}>{!report ? 'Preview pending' : undefined}</Status>
+            <div>
+              <strong>
+                {report?.findings.find((f) => f.status === 'conflicts_with_checked_conditions')?.reasons[0] ??
+                  report?.unknowns[0] ??
+                  (report ? 'All checked conditions are met' : 'Check assignments and evidence')}
+              </strong>
+              <small>
+                Live preview · {cases.length} {cases.length === 1 ? 'case' : 'cases'} · {objects.length}{' '}
+                {objects.length === 1 ? 'object' : 'objects'} · {draft.scenarios.length}{' '}
+                {draft.scenarios.length === 1 ? 'scenario' : 'scenarios'}
+              </small>
+            </div>
+          </div>
+          <button onClick={() => go('Checks')}>
+            View checks <ChevronRight />
+          </button>
+        </div>
+      </div>
+      <aside>
+        <div className="switch">
+          <button className={mode === 'details' ? 'active' : ''} onClick={() => show('details')}>
+            <Focus />
+            Inspector
+          </button>
+          <button className={mode === 'inventory' ? 'active' : ''} onClick={() => show('inventory')}>
+            <Layers3 />
+            Inventory
+          </button>
+        </div>
+        <div className="inspector">
+          {mode === 'inventory' ? (
+            <>
+              <h4>Rooms</h4>
+              {zones.map((r) => (
+                <button className="item" key={r.zoneId} onClick={() => pick(r.zoneId)}>
+                  <Map />
+                  {r.label}
+                  <small>{area(r.polygonM)} m²</small>
+                </button>
+              ))}
+              <button
+                className="add"
+                onClick={() => {
+                  setFlat(true);
+                  pick(r.zoneId);
+                }}
+              >
+                Edit floor plan
+              </button>
+              <h4>Display cases</h4>
+              {cases.map((c) => (
+                <button className="item" key={c.caseId} onClick={() => pick(c.caseId)}>
+                  <Box />
+                  {c.label}
+                  <small>{objects.filter((o) => o.assignedCaseId === c.caseId).length} inside</small>
+                </button>
+              ))}
+              <button className="add" onClick={() => add('case')}>
+                <Plus />
+                Add case
+              </button>
+              <h4>Objects</h4>
+              {objects.map((o) => (
+                <button className="item" key={o.objectId} onClick={() => pick(o.objectId)}>
+                  <Package />
+                  {o.label}
+                  {o.pinned && <LockKeyhole />}
+                </button>
+              ))}
+              <button className="add" onClick={() => add('object')}>
+                <Plus />
+                Add object
+              </button>
+              <h4>Equipment</h4>
+              <button onClick={() => go('Environment')}>
+                Edit equipment <ChevronRight />
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="split">
+                <span className="eyebrow">
+                  {c ? 'Display case' : o ? 'Collection object' : 'Room geometry'}
+                </span>
+                {findings.length > 0 && <Status status={issue?.status ?? findings[0]?.status} />}
+              </div>
+              <input
+                aria-label="Selected item name"
+                className="titleinput"
+                value={active.label}
+                onChange={(e) =>
+                  change((d) => {
+                    const l = d.plan.layout;
+                    (l.cases[ci] ?? l.objects[oi] ?? l.zones[zi]!).label = e.target.value;
+                  })
+                }
+              />
+              {c && p ? (
+                <div key={id}>
+                  <h4>
+                    <Package />
+                    Contents
+                  </h4>
+                  {content.map((a) => (
+                    <button className="item object" key={a.objectId} onClick={() => pick(a.objectId)}>
+                      <span className="swatch" />
+                      <span>
+                        {a.label}
+                        <small>{a.collectionsRecordId}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                  {content.length < objects.length && (
+                    <select
+                      aria-label="Assign object"
+                      value=""
+                      onChange={(e) =>
+                        change((d) => {
+                          d.plan.layout.objects.find((a) => a.objectId === e.target.value)!.assignedCaseId =
+                            id;
+                        })
+                      }
+                    >
+                      <option value="" disabled>
+                        Assign an object…
+                      </option>
+                      {objects
+                        .filter((a) => a.assignedCaseId !== id)
+                        .map((a) => (
+                          <option key={a.objectId} value={a.objectId}>
+                            {a.label}
+                          </option>
+                        ))}
+                    </select>
+                  )}
+                  {!objects.length && (
+                    <button onClick={() => add('object')}>
+                      <Plus />
+                      New object
+                    </button>
+                  )}
+                  <h4>
+                    <Move />
+                    Placement
+                  </h4>
+                  <div className="pair">
+                    <Num label="X position" unit="m" value={p.xM} set={(x) => move('xM', x)} />
+                    <Num label="Y position" unit="m" value={p.yM} set={(x) => move('yM', x)} />
+                    <Num label="Base" unit="m" value={p.baseM} set={(x) => move('baseM', x)} />
+                    <Num
+                      label="Rotation"
+                      unit="°"
+                      value={p.rotationDeg}
+                      set={(x) => move('rotationDeg', x)}
+                    />
+                  </div>
+                  <div className="row">
+                    <select
+                      aria-label="Room"
+                      value={c.zoneId}
+                      onChange={(e) =>
+                        change((d) => {
+                          d.plan.layout.cases[ci]!.zoneId = e.target.value;
+                        })
+                      }
+                    >
+                      {zones.map((z) => (
+                        <option key={z.zoneId} value={z.zoneId}>
+                          {z.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      title="Rotate case 90°"
+                      onClick={() => move('rotationDeg', (p.rotationDeg + 90) % 360)}
+                    >
+                      <RotateCw />
+                      90°
+                    </button>
+                  </div>
+                  <h4>
+                    <Boxes />
+                    Exterior size
+                  </h4>
+                  <div className="triple">
+                    {dims.map(([k, l]) => (
+                      <Num key={k} label={l} value={p[k]} unit="m" set={(x) => move(k, x)} />
+                    ))}
+                  </div>
+                  <details>
+                    <summary>Interior & performance</summary>
+                    <div className="triple">
+                      {dims.map(([k, l]) => (
+                        <Num
+                          key={k}
+                          label={l}
+                          value={c.interiorDimensionsM[k]}
+                          unit="m"
+                          set={(x) =>
+                            change((d) => {
+                              d.plan.layout.cases[ci]!.interiorDimensionsM[k] = x;
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                    <div className="pair">
+                      {(
+                        [
+                          ['maxLoadKg', 'Max load', 'kg'],
+                          ['volumeM3', 'Air volume', 'm³'],
+                          ['uaWK', 'Conductance', 'W/K'],
+                          ['leakageAch', 'Leakage', 'ACH'],
+                          ['thermalMassJK', 'Thermal mass', 'J/K'],
+                        ] as const
+                      ).map(([k, l, u]) => (
+                        <Num
+                          key={k}
+                          label={l}
+                          unit={u}
+                          value={c[k]}
+                          set={(v) =>
+                            change((d) => {
+                              d.plan.layout.cases[ci]![k] = v;
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                    <Text
+                      label="Configuration ID"
+                      value={c.configurationId}
+                      set={(v) =>
+                        change((d) => {
+                          d.plan.layout.cases[ci]!.configurationId = v;
+                        })
+                      }
+                    />
+                    <small>
+                      Modified specifications retire prior evidence when saved. Renew evidence for the new
+                      configuration.
+                    </small>
+                  </details>
+                  <button className="wide" onClick={() => go('Requirements')}>
+                    Measurements & limits
+                    <ChevronRight />
+                  </button>
+                </div>
+              ) : o ? (
+                <>
+                  <Text
+                    label="Collections record"
+                    value={o.collectionsRecordId}
+                    set={(v) =>
+                      change((d) => {
+                        d.plan.layout.objects[oi]!.collectionsRecordId = v;
+                      })
+                    }
+                  />
+                  {assigned(o)}
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={!!o.pinned}
+                      onChange={(e) =>
+                        change((d) => {
+                          d.plan.layout.objects[oi]!.pinned = e.target.checked;
+                        })
+                      }
+                    />
+                    Pin assignment during search
+                  </label>
+                  <h4>Mounted dimensions</h4>
+                  <div className="triple">
+                    {dims.map(([k, l]) => (
+                      <Num
+                        key={k}
+                        label={l}
+                        unit="cm"
+                        value={100 * o.mountedDimensionsM[k]}
+                        set={(v) =>
+                          change((d) => {
+                            d.plan.layout.objects[oi]!.mountedDimensionsM[k] = v / 100;
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                  <Num
+                    label="Weight"
+                    value={o.weightKg}
+                    unit="kg"
+                    set={(v) =>
+                      change((d) => {
+                        d.plan.layout.objects[oi]!.weightKg = v;
+                      })
+                    }
+                  />
+                  <h4>Required opening</h4>
+                  <div className="pair">
+                    {(['widthM', 'heightM'] as const).map((k) => (
+                      <Num
+                        key={k}
+                        label={k === 'widthM' ? 'Width' : 'Height'}
+                        unit="cm"
+                        value={100 * o.requiredClearOpeningM[k]}
+                        set={(v) =>
+                          change((d) => {
+                            d.plan.layout.objects[oi]!.requiredClearOpeningM[k] = v / 100;
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                  <select
+                    aria-label="Orientation"
+                    value={o.allowedOrientation}
+                    onChange={(e) =>
+                      change((d) => {
+                        d.plan.layout.objects[oi]!.allowedOrientation = e.target
+                          .value as typeof o.allowedOrientation;
+                      })
+                    }
+                  >
+                    <option value="straight_in_fixed">Straight in</option>
+                    <option value="rotatable_90">Rotatable 90°</option>
+                    <option value="any">Any orientation</option>
+                  </select>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      disabled={!o.assignedCaseId}
+                      checked={!!env.objectLight?.some((t) => t.objectId === id)}
+                      onChange={(event) =>
+                        change((d) => {
+                          const e = d.plan.layout.environment;
+                          e.objectLight = (e.objectLight ?? []).filter((v) => v.objectId !== id);
+                          if (event.target.checked) e.objectLight.push({ objectId: id, transmission: 1 });
+                        })
+                      }
+                    />
+                    Specify light transmission
+                  </label>
+                  {env.objectLight
+                    ?.filter((t) => t.objectId === id)
+                    .map((t) => (
+                      <Num
+                        key={id}
+                        label="Light reaching object"
+                        value={t.transmission * 100}
+                        unit="%"
+                        set={(v) =>
+                          change((d) => {
+                            d.plan.layout.environment.objectLight!.find(
+                              (k) => k.objectId === id,
+                            )!.transmission = v / 100;
+                          })
+                        }
+                      />
+                    ))}
+                  <h4>Display interval</h4>
+                  <Dates
+                    value={o.displayInterval}
+                    set={(v) =>
+                      change((d) => {
+                        d.plan.layout.objects[oi]!.displayInterval = v;
+                      })
+                    }
+                  />
+                </>
+              ) : (
+                <>
+                  <Num
+                    label="Ceiling"
+                    unit="m"
+                    value={r.ceilingHeightM}
+                    set={(v) =>
+                      change((d) => {
+                        d.plan.layout.zones[zi]!.ceilingHeightM = v;
+                      })
+                    }
+                  />
+                  <div className="pair">
+                    <Num
+                      label="Temperature"
+                      unit="°C"
+                      value={r.baselineTempK - 273.15}
+                      set={(v) =>
+                        change((d) => {
+                          d.plan.layout.zones[zi]!.baselineTempK = v + 273.15;
+                        })
+                      }
+                    />
+                    <Num
+                      label="Humidity"
+                      unit="%"
+                      value={relativeHumidityFromTW(r.baselineTempK, r.baselineHumidityRatio) * 100}
+                      set={(v) =>
+                        change((d) => {
+                          if (v >= 0 && v <= 100)
+                            d.plan.layout.zones[zi]!.baselineHumidityRatio = humidityRatioFromTRH(
+                              r.baselineTempK,
+                              v / 100,
+                            );
+                        })
+                      }
+                    />
+                  </div>
+                  <h4>
+                    <MapPin />
+                    Boundary · {area(r.polygonM)} m²
+                  </h4>
+                  {r.polygonM.map((a, i) => (
+                    <div className="pair" key={i}>
+                      {(['xM', 'yM'] as const).map((k) => (
+                        <Num
+                          key={k}
+                          label={k[0]!.toUpperCase() + (i + 1)}
+                          unit="m"
+                          value={a[k]}
+                          set={(v) =>
+                            change((d) => {
+                              d.plan.layout.zones[zi]!.polygonM[i]![k] = v;
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  ))}
+                  <button onClick={() => setFlat(true)}>Trace a floor plan</button>
+                </>
+              )}
+              {(c || o || zones.length > 1) && (
+                <button className="danger" onClick={remove}>
+                  <Trash2 />
+                  Remove {c ? 'case' : o ? 'object' : 'room'}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

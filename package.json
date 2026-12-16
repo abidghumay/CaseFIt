@@ -8,14 +8,29 @@
     "app/*"
   ],
   "scripts": {
+    "forge": "cd app/forge && npm exec --yes --package=node@24.24.0 -- forge",
+    "forge:check": "cd app/forge && node validate.mjs",
     "dev": "npm run typecheck && npm run dev --workspace=@casefit/ui",
     "typecheck": "tsc -b tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build": "npm run typecheck && npm run build --workspaces --if-present"
+    "build": "npm run typecheck && npm run build -w @casefit/ui && npm run build -w @casefit/forge-app"
   },
   "devDependencies": {
+    "@forge/manifest": "13.10.0",
+    "@types/node": "^24",
+    "esbuild": "^0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "prosemirror-view": "1.44.4",
+    "css-what": "8.1.0",
+    "glob": "15.0.5",
+    "minimatch": "11.0.13"
   }
 }

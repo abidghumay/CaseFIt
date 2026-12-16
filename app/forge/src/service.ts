@@ -20,8 +20,8 @@ export interface StoredProjectState {
 }
 
 /**
- * Pure Forge service layer (decoupled from @forge/resolver so it can be unit tested locally
- * and wired into Forge Resolver + Custom Entity Store by Member 3).
+ * Pure compatibility API for the shared integration fixtures. The deployed
+ * workflow uses @casefit/studio and workflow.ts to separate writes from queued assessment.
  *
  * Non-negotiable rules enforced here:
  * 1. Never create a duplicate Jira installation task; publish only to plan.linkedIssueId.

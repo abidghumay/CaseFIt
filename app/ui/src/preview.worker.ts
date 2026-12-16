@@ -1,9 +1,5 @@
-import { assessAndOptimize } from '@casefit/optimizer';
-import {
-  createSharedIntegrationFixture,
-  type SharedFixtureBundle,
-  type RunScenario,
-} from '@casefit/contracts';
+import { assess, type Draft } from '@casefit/studio';
+import { createSharedIntegrationFixture } from '@casefit/contracts';
 import { compile, gallery, humidityRatioFromTRH, simulate } from '@casefit/physics';
 
 function room(
@@ -50,22 +46,55 @@ function experiment(ambient: number, leak: number) {
   return { rh, minute: rh.findIndex((v) => v > 0.55) };
 }
 
-type AssessmentJob = SharedFixtureBundle & {
-  kind: 'assessment';
-  scenarios: RunScenario[];
-};
+type AssessmentJob = Draft & { kind: 'assessment' };
 
-function assessment({ plan, clauses, evidence, scenarios }: AssessmentJob) {
-  if (!scenarios.length) throw Error('Missing assessment scenario');
-  const { layout, revision } = plan;
-  return assessAndOptimize(layout, clauses, evidence, scenarios, undefined, revision);
+function assessment(data: AssessmentJob) {
+  if (!data.scenarios.length) throw Error('Missing assessment scenario');
+  return assess(data);
 }
 
+type ChartJob = {
+  kind: 'chart';
+  layout: import('@casefit/physics').PhysicalLayout;
+  scenario: import('@casefit/physics').Scenario;
+};
+function chart({ layout, scenario }: ChartJob) {
+  const model = compile(layout);
+  const r = simulate(
+    model,
+    { ...scenario, timestepSeconds: 900, modelVersion: model.modelVersion },
+    { mode: 'interactive_preview', steps: 97 },
+  );
+  return {
+    version: r.modelVersion,
+    hash: r.inputHash,
+    status: r.status,
+    assumptions: r.assumptions,
+    reasons: r.validityFlags.reasons,
+    cells: model.cells.map((c) => ({
+      points: c.polygon.map(([x, y]) => x + ',' + -y).join(' '),
+      rh: Array.from(r.cells[c.id]?.rhFraction ?? [], (x) => 100 * x),
+      temp: Array.from(r.cells[c.id]?.tempK ?? [], (x) => x - 273.15),
+    })),
+    series: layout.cases.map(({ caseId }) => {
+      const v = r.cases[caseId];
+      return {
+        dose: v?.luxHours,
+        swing: v?.rollingDayRhSwing,
+        rh: Array.from(v?.rhFraction ?? [], (x) => x * 100),
+        temp: Array.from(v?.tempK ?? [], (x) => x - 273.15),
+        lux: Array.from(v?.illuminanceLux ?? []),
+      };
+    }),
+  };
+}
 export type Job =
+  | ChartJob
   | AssessmentJob
   | { kind: 'room'; position: 'A' | 'B'; open: boolean; outage: boolean }
   | { kind: 'experiment'; ambient: number; leak: number };
 export type Answers = {
+  chart: ReturnType<typeof chart>;
   assessment: ReturnType<typeof assessment>;
   room: ReturnType<typeof room>;
   experiment: ReturnType<typeof experiment>;
@@ -74,11 +103,13 @@ export type Answers = {
 self.onmessage = ({ data }: MessageEvent<Job>) => {
   try {
     const result =
-      data.kind === 'assessment'
-        ? assessment(data)
-        : data.kind === 'room'
-          ? room(data.position, data.open, data.outage)
-          : experiment(data.ambient, data.leak);
+      data.kind === 'chart'
+        ? chart(data)
+        : data.kind === 'assessment'
+          ? assessment(data)
+          : data.kind === 'room'
+            ? room(data.position, data.open, data.outage)
+            : experiment(data.ambient, data.leak);
     self.postMessage({ result });
   } catch {
     self.postMessage({ error: 'Calculation failed. Adjust the inputs and try again.' });

@@ -5,10 +5,21 @@
     "outDir": "dist"
   },
   "references": [
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/physics" },
-    { "path": "../../packages/optimizer" },
-    { "path": "../../packages/intelligence" }
+    {
+      "path": "../../packages/contracts"
+    },
+    {
+      "path": "../../packages/physics"
+    },
+    {
+      "path": "../../packages/optimizer"
+    },
+    {
+      "path": "../../packages/intelligence"
+    },
+    {
+      "path": "../../packages/studio"
+    }
   ],
   "include": ["src/**/*.ts"]
 }

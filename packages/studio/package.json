@@ -1,0 +1,14 @@
+{
+  "name": "@casefit/studio",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@casefit/contracts": "*",
+    "@casefit/physics": "*",
+    "@casefit/optimizer": "*",
+    "zod": "4.6.7"
+  }
+}

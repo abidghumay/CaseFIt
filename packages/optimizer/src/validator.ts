@@ -90,7 +90,11 @@ function checkOpeningAccess(
     };
   }
 
-  const measured = openingEvidence.measuredClearOpeningM;
+  const uncertainty = openingEvidence.uncertainty ?? 0;
+  const measured = {
+    widthM: openingEvidence.measuredClearOpeningM.widthM - uncertainty,
+    heightM: openingEvidence.measuredClearOpeningM.heightM - uncertainty,
+  };
   const required = {
     widthM: Math.max(
       obj.requiredClearOpeningM.widthM,
@@ -159,6 +163,7 @@ function checkEnvelopeClause(
   displayCase: DisplayCase,
   caseEvidence: CaseEvidence | undefined,
   simulation: SimulationResult | null,
+  transmission?: number,
 ): { status: CheckStatus; reasons: string[]; evidenceVersions: string[] } {
   if (!caseEvidence || !caseEvidence.range) {
     return {
@@ -169,8 +174,9 @@ function checkEnvelopeClause(
   }
 
   // Entire accepted operating envelope must fit within verified clause bounds
-  const fitsEvidenceMin = caseEvidence.range.min >= clause.bounds.min;
-  const fitsEvidenceMax = caseEvidence.range.max <= clause.bounds.max;
+  const uncertainty = caseEvidence.uncertainty ?? 0;
+  const fitsEvidenceMin = caseEvidence.range.min - uncertainty >= clause.bounds.min;
+  const fitsEvidenceMax = caseEvidence.range.max + uncertainty <= clause.bounds.max;
   if (!fitsEvidenceMin || !fitsEvidenceMax) {
     return {
       status: 'conflicts_with_checked_conditions',
@@ -188,6 +194,43 @@ function checkEnvelopeClause(
       return {
         status: 'needs_evidence_indeterminate',
         reasons: [`Simulation flagged supersaturation risk in ${displayCase.label}`],
+        evidenceVersions: [caseEvidence.revisionId],
+      };
+    }
+    if (simulation && (clause.metric === 'lux_hours' || clause.metric === 'illuminance_lux')) {
+      const dose = simulation.objects[clause.objectId]?.luxHours;
+      const readings = simCase.illuminanceLux;
+      if (dose == null || transmission === undefined || !readings?.length) {
+        return {
+          status: 'needs_evidence_indeterminate',
+          reasons: ['Missing object light transmission or lighting coverage for ' + clause.objectId],
+          evidenceVersions: [caseEvidence.revisionId],
+        };
+      }
+      let min = dose,
+        max = dose;
+      if (clause.metric === 'illuminance_lux') {
+        min = Infinity;
+        max = -Infinity;
+        for (const sample of readings) {
+          min = Math.min(min, sample * transmission);
+          max = Math.max(max, sample * transmission);
+        }
+      }
+      const fits = min >= clause.bounds.min && max <= clause.bounds.max;
+      return {
+        status: fits ? 'meets_checked_conditions' : 'conflicts_with_checked_conditions',
+        reasons: [
+          displayCase.label +
+            ' predicted ' +
+            clause.metric +
+            ' ' +
+            min.toFixed(2) +
+            '–' +
+            max.toFixed(2) +
+            (fits ? ' within' : ' outside') +
+            ' verified bounds',
+        ],
         evidenceVersions: [caseEvidence.revisionId],
       };
     }
@@ -416,7 +459,15 @@ export function validateIndexed(
     const outcome =
       clause.metric === 'clear_opening'
         ? checkOpeningAccess(clause, obj, displayCase, matchingEvidence, orientations)
-        : checkEnvelopeClause(clause, displayCase, matchingEvidence, usable);
+        : checkEnvelopeClause(
+            clause,
+            displayCase,
+            matchingEvidence,
+            usable,
+            (layout as import('@casefit/physics').PhysicalLayout).environment?.objectLight?.find(
+              (o) => o.objectId === obj.objectId,
+            )?.transmission,
+          );
 
     if (outcome.status === 'needs_evidence_indeterminate') {
       unknowns.push(...outcome.reasons);

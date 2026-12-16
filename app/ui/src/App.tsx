@@ -1,137 +1,550 @@
+import { useEffect, useState, useRef } from 'react';
+import {
+  LayoutDashboard,
+  CloudSun,
+  ClipboardCheck,
+  FileText,
+  ScanLine,
+  Play,
+  Save,
+  SlidersHorizontal,
+  Undo2,
+  Redo2,
+  ExternalLink,
+  RefreshCw,
+  X,
+  ArrowRight,
+  Upload,
+  Download,
+  ChevronDown,
+  History,
+} from 'lucide-react';
+import { starter, parseDraft, type Workspace, type Draft, type Review } from '@casefit/studio';
+import { context, hosted, request, previous, viewIssue } from './client.js';
+import { applyAdjustment } from '@casefit/optimizer';
 import { Twin } from './Twin.js';
+import { Designer } from './Designer.js';
+import { Requirements } from './Requirements.js';
+import { EnvironmentView } from './Environment.js';
+import { Checks, Reviews } from './Results.js';
 import { usePreview } from './usePreview.js';
-import { ENGINE_VERSION } from '@casefit/physics';
-import { useState } from 'react';
-import { createSharedIntegrationFixture } from '@casefit/contracts';
-import { ConstraintsAndCandidatesView } from './components/ConstraintsAndCandidatesView.js';
+import { Dates, Text, ErrorLine, download, type Change } from './fields.js';
+import '@fontsource-variable/dm-sans/index.css';
+import './studio.css';
 
-type TabKey = 'designer' | 'physics' | 'constraints' | 'review';
-
-export function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>(
-    window.location.hash === '#physics' ? 'physics' : 'constraints',
-  );
-  const [fixture, setFixture] = useState(createSharedIntegrationFixture);
-  const { plan } = fixture;
-  const assessment = usePreview({
-    kind: 'assessment',
-    ...fixture,
-    scenarios: [
-      {
-        scenarioId: 'synthetic-room',
-        provenance: 'representative_synthetic',
-        startUtc: plan.interval.start,
-        weather: [],
-        modelVersion: ENGINE_VERSION,
-        timestepSeconds: 900,
-        seed: 0,
-        unsupportedConditions: [],
-      },
-    ],
-  });
-  const check = assessment?.value?.validation.scenarios[0];
-
+const tabs = {
+  Designer: LayoutDashboard,
+  Requirements: FileText,
+  Environment: CloudSun,
+  Checks: ScanLine,
+  Review: ClipboardCheck,
+};
+type Tab = keyof typeof tabs;
+const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete the request.');
+function Brand() {
   return (
-    <main
-      style={{ fontFamily: 'system-ui, sans-serif', padding: '1.5rem', maxWidth: 1040, margin: '0 auto' }}
-    >
-      <header style={{ borderBottom: '1px solid #d0d7de', paddingBottom: '1rem', marginBottom: '1rem' }}>
-        <h1 style={{ margin: 0 }}>CaseFit Exhibition Designer</h1>
-        <p style={{ margin: '0.25rem 0 0', color: '#57606a' }}>
-          Project: <strong>{fixture.plan.projectId}</strong> · Linked Jira Task:{' '}
-          <strong>{fixture.plan.linkedIssueId}</strong> · Revision: <strong>r{fixture.plan.revision}</strong>
-        </p>
-      </header>
-
-      <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
-        {(
-          [
-            ['designer', '2D/3D Designer (M3)'],
-            ['physics', 'Environmental Twin (M1)'],
-            ['constraints', 'Constraints & Candidates (M2)'],
-            ['review', 'Review & Jira Handoff (M3)'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setActiveTab(key)}
-            style={{
-              padding: '0.5rem 0.9rem',
-              borderRadius: 6,
-              border: '1px solid #d0d7de',
-              background: activeTab === key ? '#0969da' : '#f6f8fa',
-              color: activeTab === key ? '#ffffff' : '#24292f',
-              cursor: 'pointer',
+    <div className="brand">
+      <img src="./casefit.svg" alt="" />
+      CaseFit
+    </div>
+  );
+}
+export function App() {
+  const [workspace, set] = useState<Workspace>();
+  const [issue, key] = useState('');
+  const [panel, setPanel] = useState(false);
+  const [loading, busy] = useState(true);
+  const [error, fail] = useState('');
+  const [seed, start] = useState<Draft>();
+  const offline = location.hash === '#physics' && !hosted;
+  async function open(id: string) {
+    busy(true);
+    fail('');
+    try {
+      const w = await request('open', id);
+      set(w);
+      start(w.board?.draft);
+      key(w.access.key);
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      busy(false);
+    }
+  }
+  useEffect(() => {
+    if (offline) return;
+    let active = true;
+    context()
+      .then((c) => {
+        if (!active) return;
+        setPanel(c.panel);
+        if (c.issue) {
+          key(c.issue);
+          void open(c.issue);
+        } else busy(false);
+      })
+      .catch((e) => {
+        fail(message(e));
+        busy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (offline)
+    return (
+      <main className="standalone">
+        <Twin />
+      </main>
+    );
+  if (workspace && seed)
+    return (
+      <Studio
+        initial={workspace}
+        seed={seed}
+        panel={panel}
+        exit={() => {
+          set(undefined);
+          start(undefined);
+        }}
+      />
+    );
+  return (
+    <main className="studio welcome">
+      <section className="sheet">
+        <Brand />
+        {loading ? (
+          <p>Opening workspace…</p>
+        ) : workspace ? (
+          <>
+            <h1>{workspace.access.key}</h1>
+            {workspace.access.edit ? (
+              <>
+                <p>
+                  Start a plan for this Jira issue. A synthetic exercise stays separate from real exhibition
+                  plans.
+                </p>
+                <button className="primary" onClick={() => start(starter(workspace.access, false))}>
+                  New exhibition <ArrowRight />
+                </button>
+                <button onClick={() => start(starter(workspace.access))}>Load synthetic gallery</button>
+              </>
+            ) : (
+              <p>No plan saved yet. An issue editor can create one.</p>
+            )}
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void open(issue);
             }}
           >
-            {label}
-          </button>
-        ))}
-      </nav>
+            <h1>Open an exhibition</h1>
+            <p>Enter an existing installation issue in this project.</p>
+            <Text label="Jira issue key" value={issue} set={key} />
+            <button className="primary" disabled={!issue.trim()}>
+              Open plan <ArrowRight />
+            </button>
+          </form>
+        )}
+        {error && <ErrorLine message={error} />}
+      </section>
+    </main>
+  );
+}
 
-      {activeTab === 'designer' && (
-        <section>
-          <h2>2D/3D Visual Designer</h2>
-          <p>Owner: Member 3. React Konva 2D plan + Three.js 3D preview will mount here.</p>
-          <p>
-            Venue: {fixture.plan.layout.venueName} ({fixture.plan.layout.cases.length} cases)
-          </p>
-        </section>
-      )}
-
-      {(activeTab === 'physics' || activeTab === 'constraints') && (
-        <section aria-label="Current plan simulation" aria-live="polite">
-          <h2>Current plan · r{plan.revision}</h2>
-          {assessment?.error ??
-            (!assessment ? (
-              'Checking the layout…'
-            ) : (
+function Studio({
+  initial,
+  seed,
+  panel,
+  exit,
+}: {
+  initial: Workspace;
+  seed: Draft;
+  panel: boolean;
+  exit: () => void;
+}) {
+  const [workspace, set] = useState(initial);
+  const { access, board, changedSources } = workspace;
+  const [draft, edit] = useState(seed);
+  const [past, back] = useState<Draft[]>([]),
+    [future, forward] = useState<Draft[]>([]);
+  const [tab, go] = useState<Tab>(panel ? 'Checks' : 'Designer');
+  const [error, fail] = useState(''),
+    [busy, wait] = useState(false);
+  const settings = useRef<HTMLDialogElement>(null);
+  const rev = board?.draft.plan.revision ?? 0;
+  const dirty = JSON.stringify(board?.draft) !== JSON.stringify(draft);
+  const job = board?.job;
+  const running = job?.status === 'queued' || job?.status === 'running';
+  const { plan } = draft;
+  const preview = usePreview({
+    kind: 'assessment',
+    ...draft,
+  });
+  const saved = !dirty && !changedSources.length ? job?.result : undefined;
+  const result = changedSources.length ? undefined : (saved ?? preview?.value);
+  const issue = access.key;
+  const replace = (d: Draft) => {
+    fail('');
+    back([...past.slice(-19), draft]);
+    forward([]);
+    edit(d);
+  };
+  const change: Change = (fn) => {
+    if (!access.edit) {
+      fail('This plan is read only.');
+      return;
+    }
+    const next = structuredClone(draft);
+    fn(next);
+    replace(next);
+  };
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  useEffect(() => {
+    if (!running || busy) return;
+    let active = true;
+    let timer: number;
+    const poll = async () => {
+      try {
+        const next = await request('open', issue);
+        if (!active) return;
+        if (next.board?.draft.plan.revision !== rev) {
+          fail('A newer revision exists. Reload before continuing.');
+          return;
+        }
+        set(next);
+        if (['running', 'queued'].includes(next.board.job?.status ?? ''))
+          timer = window.setTimeout(poll, hosted ? 2500 : 500);
+      } catch (e) {
+        if (active) fail(message(e));
+      }
+    };
+    timer = window.setTimeout(poll, hosted ? 1500 : 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [running, busy, rev, issue]);
+  function load(w: Workspace) {
+    set(w);
+    edit(w.board?.draft ?? seed);
+    back([]);
+    forward([]);
+  }
+  async function perform(
+    action: 'save' | 'run' | 'cancel' | 'review' | 'reload',
+    decision?: Review['decision'],
+  ) {
+    wait(true);
+    fail('');
+    try {
+      if (action === 'reload') {
+        load(await request('open', issue));
+        return;
+      }
+      let n = rev;
+      if ((action === 'save' || action === 'run') && dirty) {
+        const w = await request('save', issue, rev, draft);
+        load(w);
+        n = w.board!.draft.plan.revision;
+      }
+      if (action !== 'save') {
+        const w = await request(action, issue, n, undefined, decision);
+        set(w);
+        if (action === 'run') go('Checks');
+      }
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      wait(false);
+    }
+  }
+  const discard = () => !dirty || confirm('Discard your unsaved changes?');
+  const warn =
+    error ||
+    job?.message ||
+    (changedSources.length
+      ? 'Confluence source changed. Refresh and verify the affected requirements.'
+      : undefined);
+  const undo = () => {
+    if (past.length) {
+      edit(past.at(-1)!);
+      back(past.slice(0, -1));
+      forward([draft, ...future]);
+      fail('');
+    }
+  };
+  const redo = () => {
+    if (future.length) {
+      edit(future[0]!);
+      forward(future.slice(1));
+      back([...past, draft]);
+      fail('');
+    }
+  };
+  return (
+    <main className="studio">
+      <header className="top">
+        <Brand />
+        <nav>
+          {(Object.keys(tabs) as Tab[]).map((t) => {
+            const Icon = tabs[t];
+            return (
+              <button key={t} className={tab === t ? 'current' : ''} onClick={() => go(t)}>
+                <Icon />
+                {t}
+                {t === 'Checks' &&
+                  result?.validation.overallStatus === 'conflicts_with_checked_conditions' && <i />}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="host">
+          {hosted ? (
+            <button onClick={() => void viewIssue(issue)}>
+              {issue}
+              <ExternalLink />
+            </button>
+          ) : (
+            <span className="badge">
+              <i />
+              Local demo
+            </span>
+          )}
+        </div>
+      </header>
+      <div className="workspace">
+        <div className="bar">
+          <div>
+            <div className="row meta">
+              {draft.synthetic && <span>Synthetic exhibition</span>}
+              <span>{issue}</span>
+              <span>{rev ? 'Revision ' + rev : 'New plan'}</span>
+              {dirty && <span className="unsaved">Unsaved</span>}
+              {!access.edit && <span>Read only</span>}
+            </div>
+            <button className="title" onClick={() => settings.current?.showModal()}>
+              {plan.layout.venueName || 'Untitled exhibition'}
+              <ChevronDown />
+            </button>
+          </div>
+          <div className="actions">
+            <div className="row mini">
+              <button disabled={!past.length} title="Undo" onClick={undo}>
+                <Undo2 />
+              </button>
+              <button disabled={!future.length} title="Redo" onClick={redo}>
+                <Redo2 />
+              </button>
+              <button title="Plan settings" onClick={() => settings.current?.showModal()}>
+                <SlidersHorizontal />
+              </button>
+              <button
+                title="Reload saved revision"
+                onClick={() => {
+                  if (discard()) void perform('reload');
+                }}
+              >
+                <RefreshCw />
+              </button>
+            </div>
+            {access.edit && (
               <>
-                <p>Simulated room · Synthetic conditions · {check ? check.completedS / 86400 : 0} days</p>
-                {plan.layout.objects.map((obj) => {
-                  const id = obj.assignedCaseId;
-                  const range = id && check?.ranges[id];
-                  return (
-                    <p key={obj.objectId}>
-                      {obj.label} · {plan.layout.cases.find((c) => c.caseId === id)?.label ?? 'Unassigned'}
-                      {range &&
-                        ` · Predicted RH ${(100 * range.rh.min).toFixed(1)}–${(100 * range.rh.max).toFixed(1)}%`}
-                    </p>
-                  );
-                })}
+                <button disabled={!dirty || busy} onClick={() => void perform('save')}>
+                  <Save />
+                  Save revision
+                </button>
+                {running ? (
+                  <button disabled={busy} onClick={() => void perform('cancel')}>
+                    Cancel checks
+                  </button>
+                ) : (
+                  <button className="primary" disabled={busy} onClick={() => void perform('run')}>
+                    <Play />
+                    {dirty ? 'Save & run checks' : 'Run checks'}
+                  </button>
+                )}
               </>
-            ))}
-        </section>
-      )}
-
-      {activeTab === 'physics' && (
-        <>
-          <h2>Separate gallery experiment</h2>
-          <p>These controls affect the example gallery only.</p>
-          <Twin />
-        </>
-      )}
-
-      {activeTab === 'constraints' && (
-        <section>
-          <ConstraintsAndCandidatesView
-            fixture={fixture}
-            setFixture={setFixture}
-            result={assessment?.value}
+            )}
+          </div>
+        </div>
+        {warn && <ErrorLine message={warn} />}
+        {board?.reviews[0] && (board.reviews[0].state === 'stale' || dirty) && (
+          <div className="notice">
+            Decision on revision {board.reviews[0].revision}{' '}
+            {board.reviews[0].state === 'stale'
+              ? 'is stale. Review the current revision.'
+              : 'will become stale when this draft is saved.'}
+            {tab !== 'Review' && <button onClick={() => go('Review')}>Review history</button>}
+          </div>
+        )}
+        {!saved && preview?.error && (
+          <ErrorLine message="Preview unavailable. Check placement, room boundaries and input values, or save for detailed validation." />
+        )}
+        {(busy || running) && (
+          <div role="status" className="notice">
+            {busy ? 'Updating workspace…' : 'Checking revision ' + rev + ' · ' + job?.status}
+          </div>
+        )}
+        <fieldset className="body" disabled={busy}>
+          {tab === 'Designer' && <Designer {...{ draft, change, go }} report={result?.validation} />}
+          {tab === 'Requirements' && <Requirements {...{ draft, change, workspace }} />}
+          {tab === 'Environment' && <EnvironmentView {...{ draft, change }} />}
+          {tab === 'Checks' && (
+            <Checks
+              draft={draft}
+              result={result}
+              assessed={!!saved}
+              canRun={access.edit && !running}
+              run={() => void perform('run')}
+              adjust={(a) => {
+                change((d) => applyAdjustment(d.plan.layout.environment, a));
+                go('Designer');
+              }}
+              apply={(a) => {
+                change((d) => {
+                  for (const o of d.plan.layout.objects) o.assignedCaseId = a[o.objectId];
+                });
+                go('Designer');
+              }}
+            />
+          )}
+          {tab === 'Review' && (
+            <Reviews
+              key={rev}
+              {...{ workspace, draft, dirty }}
+              publish={(d) => void perform('review', d)}
+              restore={async (n) => {
+                if (!discard()) return;
+                try {
+                  const prior = await previous(issue, n);
+                  replace({ ...prior, plan: { ...prior.plan, revision: rev } });
+                  go('Designer');
+                } catch (e) {
+                  fail(message(e));
+                }
+              }}
+            />
+          )}
+        </fieldset>
+        <footer>
+          <span>
+            {plan.interval.start.slice(0, 10)} — {plan.interval.end.slice(0, 10)} · UTC
+          </span>
+          <span>Planning only · Human review required</span>
+        </footer>
+      </div>
+      <dialog ref={settings}>
+        <div className="split">
+          <h2>Plan settings</h2>
+          <button title="Close" onClick={() => settings.current?.close()}>
+            <X />
+          </button>
+        </div>
+        <fieldset disabled={!access.edit}>
+          <Text
+            label="Exhibition name"
+            value={plan.layout.venueName}
+            set={(v) =>
+              change((d) => {
+                d.plan.layout.venueName = v;
+              })
+            }
           />
-        </section>
-      )}
-
-      {activeTab === 'review' && (
-        <section>
-          <h2>Human Review & Jira Handoff</h2>
-          <p>
-            Owner: Member 3. Publishes authorized review status to existing Jira issue{' '}
-            <strong>{fixture.plan.linkedIssueId}</strong>. Never auto-approves or moves objects.
-          </p>
-        </section>
-      )}
+          <Dates
+            value={plan.interval}
+            set={(v) =>
+              change((d) => {
+                for (const a of d.plan.layout.objects)
+                  if (
+                    a.displayInterval.start === plan.interval.start &&
+                    a.displayInterval.end === plan.interval.end
+                  )
+                    a.displayInterval = v;
+                for (const s of d.scenarios) if (s.startUtc === plan.interval.start) s.startUtc = v.start;
+                d.plan.interval = v;
+              })
+            }
+          />
+          <small>
+            Object dates that match the exhibition follow these dates. Check evidence and lender coverage
+            separately.
+          </small>
+          <button onClick={() => download('casefit-draft.json', draft)}>
+            <Download />
+            Export draft
+          </button>
+          <label className="tool">
+            <Upload />
+            Import plan JSON
+            <input
+              hidden
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                try {
+                  if (f.size > 400000) throw Error('Choose a smaller plan.');
+                  const raw = JSON.parse(await f.text());
+                  const next = parseDraft(raw.draft ?? raw, access);
+                  if (next.synthetic !== draft.synthetic)
+                    throw Error('Import a plan with the same synthetic or real designation.');
+                  next.plan.revision = rev;
+                  for (const a of next.clauses) {
+                    a.state = 'proposed';
+                    delete a.verifier;
+                  }
+                  replace(next);
+                  go('Designer');
+                } catch (e) {
+                  fail(message(e));
+                } finally {
+                  settings.current?.close();
+                }
+              }}
+            />
+          </label>
+          {draft.synthetic && (
+            <button
+              onClick={() => {
+                if (discard()) {
+                  const d = starter(access);
+                  d.plan.revision = rev;
+                  replace(d);
+                  go('Designer');
+                  settings.current?.close();
+                }
+              }}
+            >
+              <History />
+              Reset synthetic draft
+            </button>
+          )}
+        </fieldset>
+        {hosted && !panel && (
+          <button
+            onClick={() => {
+              if (discard()) exit();
+            }}
+          >
+            Open another issue
+          </button>
+        )}
+        <button className="primary" onClick={() => settings.current?.close()}>
+          Done
+        </button>
+      </dialog>
     </main>
   );
 }

@@ -8,10 +8,21 @@
     "noEmit": true
   },
   "references": [
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/intelligence" },
-    { "path": "../../packages/physics" },
-    { "path": "../../packages/optimizer" }
+    {
+      "path": "../../packages/contracts"
+    },
+    {
+      "path": "../../packages/intelligence"
+    },
+    {
+      "path": "../../packages/physics"
+    },
+    {
+      "path": "../../packages/optimizer"
+    },
+    {
+      "path": "../../packages/studio"
+    }
   ],
   "include": ["src/**/*.ts", "src/**/*.tsx"]
 }
