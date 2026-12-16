@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "allowJs": true,
     "rootDir": "src",
     "outDir": "dist"
   },
@@ -21,5 +22,5 @@
       "path": "../../packages/studio"
     }
   ],
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "src/backend.js"]
 }

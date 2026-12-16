@@ -50,7 +50,7 @@ npm run forge -- login
 npm run forge -- whoami
 ```
 
-The all-zero app identifier in `app/forge/manifest.yml` is a placeholder. For an existing app, use the registered ARI supplied by its owner and confirm your contributor access. For a new app only, run `npm run forge -- register` and choose a name. Keep credentials out of files and chat. Then run
+The app identifier in `app/forge/manifest.yml` belongs to the registered CaseFit app. Confirm contributor access before deploying updates. For a new app only, run `npm run forge -- register` and choose a name. Keep credentials out of files and chat. Then run
 
 ```powershell
 npm run build
