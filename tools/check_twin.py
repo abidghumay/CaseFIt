@@ -106,7 +106,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         assignment_page = browser.new_page()
         assignment_errors = []
         assignment_page.on("pageerror", lambda err: assignment_errors.append(str(err)))
-        assignment_page.goto(f"http://127.0.0.1:{server.server_port}/")
+        assignment_page.goto(f"http://127.0.0.1:{server.server_port}/#studio")
         check_assignment(assignment_page)
         assert not assignment_errors, assignment_errors
         assignment_page.close()

@@ -14,12 +14,31 @@ import {
   Layers3,
   LockKeyhole,
   Focus,
+  ArrowLeftRight,
+  LampCeiling,
 } from 'lucide-react';
 import { humidityRatioFromTRH, relativeHumidityFromTW } from '@casefit/physics';
 import { starter, localAccess } from '@casefit/studio';
 import { Num, Text, Dates, uid, round, Status, type Props } from './fields.js';
 import { PlanView, bounds, area } from './PlanView.js';
 import type { ValidationReport } from '@casefit/contracts';
+import { museumIndex } from './museum/exhibition.js';
+import { objects as specimens } from './museum/catalog.js';
+
+function ObjectIcon({ index }: { index: number | undefined }) {
+  if (index === undefined) return <Package />;
+  const object = specimens[index]!;
+  return (
+    <span
+      aria-hidden
+      className="object-tile"
+      style={{
+        backgroundImage: 'url(./museum/' + object.place.image + '.png)',
+        backgroundPosition: (index % 3) * 50 + '% bottom',
+      }}
+    />
+  );
+}
 const Gallery = lazy(() => import('./Gallery.js'));
 type DProps = Props & {
   report?: ValidationReport;
@@ -28,8 +47,40 @@ type DProps = Props & {
 export function Designer({ draft, change, report, go }: DProps) {
   const { layout } = draft.plan;
   const { zones, cases, objects, environment: env } = layout;
-  const [id, select] = useState(cases[1]?.caseId ?? cases[0]?.caseId ?? zones[0]!.zoneId);
+  const [id, select] = useState(
+    () =>
+      (draft.synthetic && objects.find((o) => museumIndex(o.objectId) !== undefined)?.assignedCaseId) ||
+      cases[1]?.caseId ||
+      cases[0]?.caseId ||
+      zones[0]!.zoneId,
+  );
   const [flat, setFlat] = useState(false);
+  // Decorative illumination is local to this tab. It never goes into a draft,
+  // revision, assessment, or undo step, even when an exhibition is exported.
+  const lightKey =
+    'casefit:preview:' + draft.plan.projectId + ':' + draft.plan.planId + ':' + draft.synthetic;
+  const [lights, setLights] = useState<Record<string, number>>(() => {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(lightKey) ?? '{}');
+      return Object.fromEntries(
+        Object.entries(stored).filter(
+          (entry): entry is [string, number] =>
+            typeof entry[1] === 'number' && entry[1] >= 0 && entry[1] <= 100,
+        ),
+      );
+    } catch {
+      return {};
+    }
+  });
+  function dim(value: number) {
+    const next = { ...lights, [id]: value };
+    setLights(next);
+    try {
+      sessionStorage.setItem(lightKey, JSON.stringify(next));
+    } catch {
+      // Embedded browsers can disable session storage.
+    }
+  }
   const [mode, show] = useState<'details' | 'inventory'>('details');
   const [failed, setFailed] = useState(false);
   const ci = cases.findIndex((c) => c.caseId === id),
@@ -49,6 +100,15 @@ export function Designer({ draft, change, report, go }: DProps) {
   const pick = (v: string) => {
     select(v);
     show('details');
+  };
+  const swap = (target: string) => {
+    change((d) => {
+      for (const item of d.plan.layout.objects) {
+        if (item.assignedCaseId === id) item.assignedCaseId = target;
+        else if (item.assignedCaseId === target) item.assignedCaseId = id;
+      }
+    });
+    pick(target);
   };
   const add = (kind: 'case' | 'object') => {
     const newId = uid(kind);
@@ -161,7 +221,9 @@ export function Designer({ draft, change, report, go }: DProps) {
             <Suspense fallback={<p className="loading">Building gallery…</p>}>
               <Gallery
                 layout={layout}
-                selected={id}
+                synthetic={draft.synthetic}
+                lights={lights}
+                selected={o?.assignedCaseId ?? id}
                 select={pick}
                 fallback={() => {
                   setFlat(true);
@@ -172,7 +234,7 @@ export function Designer({ draft, change, report, go }: DProps) {
           )}
           <div className="hint">
             {failed ? '3D requires WebGL. ' : ''}
-            {flat ? 'Drag cases · 1 m grid' : 'Drag to orbit · Select a case label'}
+            {flat ? 'Drag cases · 1 m grid' : 'Drag to orbit · Click a case'}
           </div>
         </div>
         <div className="summary">
@@ -207,7 +269,7 @@ export function Designer({ draft, change, report, go }: DProps) {
             Inventory
           </button>
         </div>
-        <div className="inspector">
+        <div className="inspector" key={mode + id}>
           {mode === 'inventory' ? (
             <>
               <h4>Rooms</h4>
@@ -283,7 +345,11 @@ export function Designer({ draft, change, report, go }: DProps) {
                   </h4>
                   {content.map((a) => (
                     <button className="item object" key={a.objectId} onClick={() => pick(a.objectId)}>
-                      <span className="swatch" />
+                      {a.objectId === 'obj-mounted-1' ? (
+                        <span className="swatch" />
+                      ) : (
+                        <ObjectIcon index={draft.synthetic ? museumIndex(a.objectId) : undefined} />
+                      )}
                       <span>
                         {a.label}
                         <small>{a.collectionsRecordId}</small>
@@ -291,6 +357,30 @@ export function Designer({ draft, change, report, go }: DProps) {
                       <ChevronRight />
                     </button>
                   ))}
+                  {content.length > 0 && cases.length > 1 && (
+                    <label>
+                      <span className="row">
+                        <ArrowLeftRight size={14} /> Move or swap contents
+                      </span>
+                      <select value="" onChange={(e) => swap(e.currentTarget.value)}>
+                        <option value="" disabled>
+                          Choose another case…
+                        </option>
+                        {cases
+                          .filter((other) => other.caseId !== id)
+                          .map((other) => {
+                            const names = objects
+                              .filter((item) => item.assignedCaseId === other.caseId)
+                              .map((item) => item.label);
+                            return (
+                              <option key={other.caseId} value={other.caseId}>
+                                {other.label} · {names.length ? 'Swap with ' + names.join(', ') : 'Move here'}
+                              </option>
+                            );
+                          })}
+                      </select>
+                    </label>
+                  )}
                   {content.length < objects.length && (
                     <select
                       aria-label="Assign object"
@@ -319,6 +409,28 @@ export function Designer({ draft, change, report, go }: DProps) {
                       <Plus />
                       New object
                     </button>
+                  )}
+                  {!flat && (
+                    <>
+                      <h4>
+                        <LampCeiling />
+                        Spotlight preview
+                      </h4>
+                      <label>
+                        <span className="split">
+                          Brightness <output>{lights[id] ?? 75}%</output>
+                        </span>
+                        <input
+                          type="range"
+                          aria-label="Spotlight brightness"
+                          min="0"
+                          max="100"
+                          value={lights[id] ?? 75}
+                          onChange={(e) => dim(e.currentTarget.valueAsNumber)}
+                        />
+                      </label>
+                      <small>3D view only. Set lighting for checks in Environment.</small>
+                    </>
                   )}
                   <h4>
                     <Move />

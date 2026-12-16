@@ -1,0 +1,243 @@
+@font-face {
+  font-family: Hall;
+  src: url('/museum/cinzel.woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: CaseSerif;
+  src: url('/museum/cormorant-garamond.woff2');
+  font-display: swap;
+}
+.studio {
+  --green: #88441c;
+  --ink: #2d221b;
+  --line: #d8cdbd;
+  --muted: #70604f;
+  background: #eee8dd;
+  accent-color: #9a5429;
+}
+.studio :is(aside, .sheet, .summary, .stage, .tools, .roompick, dialog) {
+  border-radius: 6px;
+  background-color: #fffaf2;
+}
+.studio :is(.item, .object) {
+  background-color: #fffdf9;
+  border-color: #e1d5c4;
+}
+.studio :is(button, input, textarea, select, .tool) {
+  border-radius: 4px;
+  border-color: #d5c8b7;
+}
+.studio :is(button, .tool):hover:not(:disabled) {
+  background: #f4eadb;
+  border-color: #bca587;
+}
+.studio :is(input, button, textarea, select, summary):focus-visible {
+  outline-color: #b97731;
+}
+.studio :is(p, label, summary) {
+  color: #594d41;
+}
+.studio .top {
+  background: #18130f;
+  border-color: #584537;
+  color: #f8ead5;
+  gap: clamp(14px, 3.4vw, 58px);
+}
+.studio .brand {
+  font:
+    400 31px/1 CaseSerif,
+    Georgia;
+  letter-spacing: -0.04em;
+}
+.studio .brand svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 1.12;
+  color: #eac48e;
+}
+.studio .top nav button {
+  color: #ddd2c1;
+  border-bottom-color: transparent;
+  border-radius: 0;
+}
+.studio .top nav .current,
+.studio .top nav button:hover:not(:disabled) {
+  color: #f2ca8b;
+  background: transparent;
+  border-bottom-color: #e1b16d;
+}
+.studio .host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.studio .host button,
+.studio .host .badge {
+  color: #eac890;
+  background: transparent;
+  border-color: #92734a;
+}
+.studio .host button:hover:not(:disabled) {
+  background: #422d19;
+}
+.studio .host .badge {
+  white-space: nowrap;
+  padding: 0;
+}
+.studio .host i {
+  background: #d6af69;
+}
+.studio .primary {
+  background: #623217;
+  border-color: #623217;
+}
+.studio .primary:hover:not(:disabled) {
+  background: #814825;
+  color: #fff;
+}
+.studio .top .visit-hall {
+  background: #292018;
+}
+.studio .title {
+  font:
+    600 clamp(26px, 2.3vw, 37px)/1.12 CaseSerif,
+    Georgia;
+  letter-spacing: -0.04em;
+}
+.studio .bar {
+  padding: 20px 0;
+}
+.studio .mini button {
+  color: var(--muted);
+}
+.studio .row.meta {
+  margin-bottom: 5px;
+}
+.studio .titleinput {
+  border-color: transparent;
+  background: transparent;
+  font:
+    600 28px/1.2 CaseSerif,
+    Georgia;
+}
+.studio .switch button {
+  border-radius: 0;
+  border-bottom-color: transparent;
+  color: var(--muted);
+}
+.studio .switch .active,
+.studio .switch button:hover:not(:disabled) {
+  color: var(--green);
+  background: transparent;
+  border-bottom-color: var(--green);
+}
+.studio .inspector {
+  scrollbar-color: #c1ad93 transparent;
+}
+.studio .object-tile {
+  display: inline-block;
+  width: 46px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background-size: 302% 201%;
+  border-radius: 3px;
+}
+.studio .stage:has(canvas) {
+  background: radial-gradient(ellipse at 48% 39%, #4d3929, #241a13 64%, #15110e);
+  border: 1px solid #2a1e14;
+}
+.studio .viewport canvas {
+  filter: drop-shadow(0 18px 18px #0b07054d);
+}
+.stage:has(canvas) .hint {
+  color: #e0cdaf;
+}
+.studio .stage .tools button.on {
+  color: #673a1c;
+  background: #efe0cc;
+}
+.studio .stage .tag {
+  background: #33271ef5;
+  color: #ffedcc;
+  border: 1px solid #e8c59188;
+  box-shadow: 0 3px 10px #100b0844;
+}
+.studio .stage .tag:after {
+  border-top-color: #e8c591;
+}
+.studio .stage .tag.chosen,
+.studio .stage .tag:hover {
+  background: #f2cc8a;
+  color: #2a180d;
+}
+.studio input[type='range'] {
+  padding: 0;
+  accent-color: #91512a;
+}
+.studio.welcome {
+  background:
+    linear-gradient(90deg, #110d09bb, #110d0922),
+    url('/museum/rotunda.png') center/cover;
+  justify-items: start;
+  padding: clamp(16px, 6vw, 100px);
+}
+.studio.welcome .sheet {
+  width: min(460px, 100%);
+  background: #fff9edfa;
+  box-shadow: 0 18px 70px #120b0899;
+}
+.studio.welcome .brand {
+  color: #652f12;
+}
+.studio.welcome .brand svg {
+  color: #9b5e2b;
+}
+.studio.welcome h1 {
+  font:
+    500 36px CaseSerif,
+    Georgia;
+  letter-spacing: -0.04em;
+}
+@media (max-width: 1110px) {
+  .studio .top {
+    gap: 13px;
+    padding-inline: 15px;
+  }
+  .studio .top nav {
+    gap: 10px;
+  }
+  .studio .host {
+    gap: 7px;
+  }
+  .studio .host .badge {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .studio .title {
+    font-size: 29px;
+  }
+  .studio .bar {
+    padding: 14px 0;
+  }
+  .studio .top {
+    gap: 6px;
+  }
+  .studio .host .visit-hall {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .studio .top nav {
+    gap: 4px;
+  }
+  .studio .brand {
+    font-size: 26px;
+  }
+  .studio .editor .roompick {
+    font-size: 11px;
+  }
+  .studio .stage .tools .on {
+    background: #ead7bf;
+  }
+}

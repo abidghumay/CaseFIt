@@ -1,5 +1,7 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, lazy, Suspense } from 'react';
+import { addCollection, museumIndex } from './museum/exhibition.js';
 import {
+  Landmark,
   LayoutDashboard,
   CloudSun,
   ClipboardCheck,
@@ -31,6 +33,8 @@ import { usePreview } from './usePreview.js';
 import { Dates, Text, ErrorLine, download, type Change } from './fields.js';
 import '@fontsource-variable/dm-sans/index.css';
 import './studio.css';
+import './gallery-theme.css';
+const Museum = lazy(() => import('./museum/Museum.js').then(({ Museum }) => ({ default: Museum })));
 
 const tabs = {
   Designer: LayoutDashboard,
@@ -44,7 +48,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not com
 function Brand() {
   return (
     <div className="brand">
-      <img src="./casefit.svg" alt="" />
+      <Landmark aria-hidden />
       CaseFit
     </div>
   );
@@ -56,6 +60,7 @@ export function App() {
   const [loading, busy] = useState(true);
   const [error, fail] = useState('');
   const [seed, start] = useState<Draft>();
+  const [tour, enterTour] = useState(!hosted && location.hash !== '#studio');
   const offline = location.hash === '#physics' && !hosted;
   async function open(id: string) {
     busy(true);
@@ -102,8 +107,10 @@ export function App() {
       <Studio
         initial={workspace}
         seed={seed}
+        tour={tour}
         panel={panel}
         exit={() => {
+          enterTour(false);
           set(undefined);
           start(undefined);
         }}
@@ -128,6 +135,16 @@ export function App() {
                   New exhibition <ArrowRight />
                 </button>
                 <button onClick={() => start(starter(workspace.access))}>Load synthetic gallery</button>
+                {!panel && (
+                  <button
+                    onClick={() => {
+                      enterTour(true);
+                      start(starter(workspace.access));
+                    }}
+                  >
+                    <Landmark /> Explore the Torchlit Hall
+                  </button>
+                )}
               </>
             ) : (
               <p>No plan saved yet. An issue editor can create one.</p>
@@ -157,17 +174,27 @@ export function App() {
 function Studio({
   initial,
   seed,
+  tour,
   panel,
   exit,
 }: {
   initial: Workspace;
   seed: Draft;
+  tour: boolean;
   panel: boolean;
   exit: () => void;
 }) {
   const [workspace, set] = useState(initial);
   const { access, board, changedSources } = workspace;
   const [draft, edit] = useState(seed);
+  const [visiting, visit] = useState(tour);
+  const [chosen, choose] = useState<number[]>(() =>
+    seed.synthetic ? seed.plan.layout.objects.flatMap((o) => museumIndex(o.objectId) ?? []) : [],
+  );
+  const switchMuseum = (on: boolean) => {
+    if (!hosted) history.replaceState(null, '', location.pathname + location.search + (on ? '' : '#studio'));
+    visit(on);
+  };
   const [past, back] = useState<Draft[]>([]),
     [future, forward] = useState<Draft[]>([]);
   const [tab, go] = useState<Tab>(panel ? 'Checks' : 'Designer');
@@ -292,6 +319,26 @@ function Studio({
       fail('');
     }
   };
+  if (visiting)
+    return (
+      <Suspense fallback={<div className="museum-load">Entering the Torchlit Hall…</div>}>
+        <Museum
+          chosen={chosen}
+          choose={choose}
+          canEdit={draft.synthetic && access.edit}
+          open={(ids) => {
+            if (ids.length) {
+              if (!access.edit || !draft.synthetic) throw Error('Requires an editable synthetic exhibition.');
+              const next = structuredClone(draft);
+              addCollection(next, ids);
+              if (next.plan.layout.objects.length !== draft.plan.layout.objects.length) replace(next);
+              go('Designer');
+            }
+            switchMuseum(false);
+          }}
+        />
+      </Suspense>
+    );
   return (
     <main className="studio">
       <header className="top">
@@ -310,6 +357,12 @@ function Studio({
           })}
         </nav>
         <div className="host">
+          {!panel && (
+            <button className="visit-hall" disabled={busy} onClick={() => switchMuseum(true)}>
+              <Landmark />
+              Grand Hall
+            </button>
+          )}
           {hosted ? (
             <button onClick={() => void viewIssue(issue)}>
               {issue}
