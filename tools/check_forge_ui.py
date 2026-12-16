@@ -42,7 +42,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 page.get_by_label('Jira issue key').fill('MUS-77')
                 page.get_by_role('button',name='Open plan').click()
             if museum:
-                page.get_by_role('button',name='Explore the Torchlit Hall').click()
+                page.get_by_role('button',name='Explore Collections').click()
                 page.locator('.mh-marker').nth(1).click()
                 page.locator('.mh-scene').wait_for()
                 page.locator('.mh-marker').nth(1).click()
@@ -52,6 +52,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 page.get_by_role('button',name='Design exhibition').click()
             else:
                 page.get_by_role('button',name='Load synthetic gallery').click()
+                if not panel:
+                    page.get_by_role('button', name='Preview Case C').click()
+                    assert 'MUS-77' in page.locator('.cd-meta').inner_text()
+                    page.get_by_role('button', name='Back', exact=True).click()
+                    page.get_by_role('button', name='Studio', exact=True).click()
             page.get_by_role('button',name='Save revision').click()
             page.get_by_text('Revision 1',exact=True).first.wait_for()
             if museum:

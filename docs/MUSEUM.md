@@ -1,10 +1,25 @@
-# The Torchlit Hall
+# Curator’s Desk
+
+![East Gallery with the case opening conflict highlighted](curator-desk.png)
+
+Run `npm ci` and `npm run dev` from the repository root. The homepage displays the active exhibition. The bottom row opens the designer, checks and human review. **Studio** also opens the designer.
+
+## Try the East Gallery sample
+
+1. Drag to rotate the gallery. Select Case A to see why its relative humidity range conflicts with the textile’s requirements. Use **Compare cases** for the opening dimensions and relative humidity evidence. Missing measurements show as unknown.
+2. Select **Back to Case B**, then **Preview Case C**. The miniature moves the mounted textile into the proposed case. **Back** cancels the preview.
+3. Choose **Apply to draft** to change the assignment and open Case C in the designer. Undo the move to keep the original exercise, or save and run checks. The desk distinguishes a live preview from completed checks on a saved revision.
+4. Return using **Curator’s Desk** in the studio. **Explore Collections** opens the Torchlit Hall. The back arrow in the hall returns to the desk without discarding the draft.
+
+The preview uses the current exhibition’s case geometry. The architectural finishes and lighting are decorative. Only an editable draft with an eligible single-object optimizer suggestion can apply a move from the desk. Moves between occupied cases and alternatives that change multiple assignments stay in the studio. A preview never saves a revision or publishes a review.
+
+## The Torchlit Hall
 
 ![The three portals as shown in the app](torchlit-hall.png)
 
 ## From visitor to curator
 
-Run `npm ci` and `npm run dev` in the repository root. The local homepage opens the hall. Use `/#studio` for the current plan or `/#physics` for the separate physics experiment.
+Select **Explore Collections** or open `/#collections` locally. Use `/#studio` for the current plan or `/#physics` for the separate physics experiment.
 
 1. Touch the figure of Alexander on the left to approach the relief and enter Gaugamela. Open **About this site** for historical context.
 2. Select the painted amphora, drag to rotate it and use the zoom buttons or mouse wheel. Choose **Add to collection**.
@@ -30,7 +45,7 @@ The visitor can move within the hall and each viewing terrace. The scenery beyon
 
 ## Jira and data boundaries
 
-From the Forge project page, open an existing Jira issue. On an empty issue, an editor can choose **Explore the Torchlit Hall** to prepare a synthetic draft. On an existing plan, choose **Grand Hall**. The issue panel stays compact and opens the checks workflow. See [installation](INSTALL.md#connect-a-development-site) for registration and deployment.
+From the Forge project page, open an existing Jira issue. On an empty issue, an editor can choose **Load synthetic gallery** for the desk or **Explore Collections** for the hall. Existing project plans open at the desk. The issue panel stays compact and opens the checks workflow. See [installation](INSTALL.md#connect-a-development-site) for registration and deployment.
 
 - Import requires an editable synthetic draft. The curator can still explore the sites from a real plan.
 - The importer keeps existing placements and assignments, skips duplicates and aborts the entire operation if any new case cannot fit. The single change supports undo and redo.
@@ -52,4 +67,4 @@ python tools/check_museum.py
 python tools/check_forge_ui.py
 ```
 
-The first exercises walking, tours, reduced motion, mixed collection imports, swap, undo, redo, saved revisions, touch navigation and WebGL fallback. Add `--screenshots <directory>` for visual review. The second tests the built Forge resource with a simulated bridge, including the artifact ID in the save request. Live permissions, queues, storage and Jira publication require a registered development installation.
+The first exercises case comparisons, preview and apply, walking, tours, reduced motion, mixed collection imports, swap, undo, redo, saved revisions, touch navigation and WebGL fallback. Add `--screenshots <directory>` for visual review. The second tests the built Forge resource with a simulated bridge, including the artifact ID in the save request. Live permissions, queues, storage and Jira publication require a registered development installation.

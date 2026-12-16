@@ -6,11 +6,11 @@ Conservation-aware generative exhibition design for Jira Cloud (Codegeist 2026 �
 
 From the repository root, run `npm ci` and `npm run dev`. Open the Vite URL for the interactive local simulation. To build the Jira project page, issue panel and server handlers, run `npm run build`. See [installation, account setup and demo walkthrough](docs/INSTALL.md) before deploying.
 
-Start in the [Torchlit Hall](docs/MUSEUM.md). Touch a statue, inspect an artifact, then use **Collection → Design exhibition** to place your selections in the synthetic gallery. Open `/#studio` for the designer or `/#physics` for the standalone physics lab.
+Start at the [Curator’s Desk](docs/MUSEUM.md). Select a case in the 3D gallery, compare its measurements and preview a suggested move before applying it to the working draft. **Explore Collections** opens the original Torchlit Hall. Use `/#studio` for the designer or `/#physics` for the standalone physics lab.
 
 The designer shares one plan with requirements, environmental previews, full checks, alternative designs and human review. Local practice decisions stay in this browser. The hosted UI uses the Forge bridge and requires a registered app and an existing Jira task.
 
-![The Torchlit Hall with three historical galleries](docs/torchlit-hall.png)
+![The East Gallery at the Curator’s Desk](docs/curator-desk.png)
 
 ## Non-Negotiable Boundaries
 

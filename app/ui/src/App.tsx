@@ -34,6 +34,8 @@ import { Dates, Text, ErrorLine, download, type Change } from './fields.js';
 import '@fontsource-variable/dm-sans/index.css';
 import './studio.css';
 import './gallery-theme.css';
+const CuratorDesk = lazy(() => import('./desk/CuratorDesk.js'));
+type Screen = 'desk' | 'collections' | 'studio';
 const Museum = lazy(() => import('./museum/Museum.js').then(({ Museum }) => ({ default: Museum })));
 
 const tabs = {
@@ -60,7 +62,13 @@ export function App() {
   const [loading, busy] = useState(true);
   const [error, fail] = useState('');
   const [seed, start] = useState<Draft>();
-  const [tour, enterTour] = useState(!hosted && location.hash !== '#studio');
+  const [entry, setEntry] = useState<Screen>(
+    !hosted && location.hash === '#studio'
+      ? 'studio'
+      : !hosted && location.hash === '#collections'
+        ? 'collections'
+        : 'desk',
+  );
   const offline = location.hash === '#physics' && !hosted;
   async function open(id: string) {
     busy(true);
@@ -107,10 +115,10 @@ export function App() {
       <Studio
         initial={workspace}
         seed={seed}
-        tour={tour}
+        entry={panel ? 'studio' : entry}
         panel={panel}
         exit={() => {
-          enterTour(false);
+          setEntry('desk');
           set(undefined);
           start(undefined);
         }}
@@ -131,18 +139,24 @@ export function App() {
                   Start a plan for this Jira issue. A synthetic exercise stays separate from real exhibition
                   plans.
                 </p>
-                <button className="primary" onClick={() => start(starter(workspace.access, false))}>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setEntry('studio');
+                    start(starter(workspace.access, false));
+                  }}
+                >
                   New exhibition <ArrowRight />
                 </button>
                 <button onClick={() => start(starter(workspace.access))}>Load synthetic gallery</button>
                 {!panel && (
                   <button
                     onClick={() => {
-                      enterTour(true);
+                      setEntry('collections');
                       start(starter(workspace.access));
                     }}
                   >
-                    <Landmark /> Explore the Torchlit Hall
+                    <Landmark /> Explore Collections
                   </button>
                 )}
               </>
@@ -174,26 +188,28 @@ export function App() {
 function Studio({
   initial,
   seed,
-  tour,
+  entry,
   panel,
   exit,
 }: {
   initial: Workspace;
   seed: Draft;
-  tour: boolean;
+  entry: Screen;
   panel: boolean;
   exit: () => void;
 }) {
   const [workspace, set] = useState(initial);
   const { access, board, changedSources } = workspace;
   const [draft, edit] = useState(seed);
-  const [visiting, visit] = useState(tour);
+  const [screen, visit] = useState(entry);
+  const [initialCase, setInitialCase] = useState<string>();
   const [chosen, choose] = useState<number[]>(() =>
     seed.synthetic ? seed.plan.layout.objects.flatMap((o) => museumIndex(o.objectId) ?? []) : [],
   );
-  const switchMuseum = (on: boolean) => {
-    if (!hosted) history.replaceState(null, '', location.pathname + location.search + (on ? '' : '#studio'));
-    visit(on);
+  const switchScreen = (to: Screen) => {
+    if (!hosted)
+      history.replaceState(null, '', location.pathname + location.search + (to === 'desk' ? '' : '#' + to));
+    visit(to);
   };
   const [past, back] = useState<Draft[]>([]),
     [future, forward] = useState<Draft[]>([]);
@@ -319,10 +335,34 @@ function Studio({
       fail('');
     }
   };
-  if (visiting)
+  if (screen === 'desk')
+    return (
+      <Suspense fallback={<div className="museum-load">Opening the curator’s desk…</div>}>
+        <CuratorDesk
+          {...{ draft, workspace, dirty, result }}
+          error={error || preview?.error}
+          explore={() => switchScreen('collections')}
+          studio={(to, selected) => {
+            setInitialCase(selected);
+            go(to);
+            switchScreen('studio');
+          }}
+          apply={(id, to) => {
+            setInitialCase(to);
+            change((d) => {
+              d.plan.layout.objects.find((o) => o.objectId === id)!.assignedCaseId = to;
+            });
+            go('Designer');
+            switchScreen('studio');
+          }}
+        />
+      </Suspense>
+    );
+  if (screen === 'collections')
     return (
       <Suspense fallback={<div className="museum-load">Entering the Torchlit Hall…</div>}>
         <Museum
+          desk={() => switchScreen('desk')}
           chosen={chosen}
           choose={choose}
           canEdit={draft.synthetic && access.edit}
@@ -334,7 +374,8 @@ function Studio({
               if (next.plan.layout.objects.length !== draft.plan.layout.objects.length) replace(next);
               go('Designer');
             }
-            switchMuseum(false);
+            setInitialCase(undefined);
+            switchScreen('studio');
           }}
         />
       </Suspense>
@@ -358,9 +399,9 @@ function Studio({
         </nav>
         <div className="host">
           {!panel && (
-            <button className="visit-hall" disabled={busy} onClick={() => switchMuseum(true)}>
+            <button className="visit-hall" disabled={busy} onClick={() => switchScreen('desk')}>
               <Landmark />
-              Grand Hall
+              Curator’s Desk
             </button>
           )}
           {hosted ? (
@@ -450,7 +491,9 @@ function Studio({
           </div>
         )}
         <fieldset className="body" disabled={busy}>
-          {tab === 'Designer' && <Designer {...{ draft, change, go }} report={result?.validation} />}
+          {tab === 'Designer' && (
+            <Designer {...{ draft, change, go, initialCase }} report={result?.validation} />
+          )}
           {tab === 'Requirements' && <Requirements {...{ draft, change, workspace }} />}
           {tab === 'Environment' && <EnvironmentView {...{ draft, change }} />}
           {tab === 'Checks' && (

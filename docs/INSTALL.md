@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite address shown in the terminal. The local workspace opens the [Torchlit Hall](MUSEUM.md). Choose **Studio** or open `/#studio` to follow the steps below in the synthetic East Gallery on EXH-101. It saves to this browser's local storage. Use sample data on a trusted machine. The local mode never contacts Jira, Confluence or an AI provider. Opening `/#physics` goes directly to the separate gallery experiment.
+Open the Vite address shown in the terminal. The local workspace opens the [Curator’s Desk](MUSEUM.md). Use **Explore Collections** to enter the Torchlit Hall. Choose **Studio** or open `/#studio` to follow the steps below in the synthetic East Gallery on EXH-101. It saves to this browser's local storage. Use sample data on a trusted machine. The local mode never contacts Jira, Confluence or an AI provider. Opening `/#physics` goes directly to the separate gallery experiment.
 
 1. Select Case B in the 3D view. The mounted textile needs 85 cm of opening width. B has 75 cm. Switch to **2D plan**, drag a case, and use **Undo**.
 2. Select **Run checks**. Inspect the evidence, the modeled 90-day range and the suggested assignment to Case C. Apply the suggestion, then **Save & run checks**.
@@ -39,7 +39,7 @@ python tools/check_museum.py
 python tools/check_forge_ui.py
 ```
 
-Create the `build` directory first if absent. The first test covers the local product and the separate offline physics lab. The museum check covers desktop and touch exploration, the collection handoff and the illustrated fallback. The last check uses a simulated bridge for the packaged Jira panel, project page and museum save. The Forge tests in Vitest use controlled storage, API and queue doubles. These tests do not install an app or post a Jira comment.
+Create the `build` directory first if absent. The first test covers the local product and the separate offline physics lab. The museum check covers case comparisons, preview, apply, undo, reload, desktop and touch exploration, the collection handoff and the illustrated fallback. The last check uses a simulated bridge for the packaged Jira panel, project page and museum save. The Forge tests in Vitest use controlled storage, API and queue doubles. These tests do not install an app or post a Jira comment.
 
 ## Connect a development site
 

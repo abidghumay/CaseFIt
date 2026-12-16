@@ -142,7 +142,7 @@
 .mh-group {
   pointer-events: auto;
 }
-.mh-brand {
+.museum .mh-brand {
   letter-spacing: -0.04em;
   gap: 11px;
   font:
@@ -634,7 +634,7 @@
     gap: 4px;
     min-width: 32px;
   }
-  .mh-brand {
+  .museum .mh-brand {
     gap: 6px;
     font-size: 24px;
   }

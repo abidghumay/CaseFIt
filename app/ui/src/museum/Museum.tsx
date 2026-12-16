@@ -10,7 +10,6 @@ import {
   Footprints,
   Hand,
   Headphones,
-  Landmark,
   Map,
   Plus,
   RotateCcw,
@@ -30,6 +29,7 @@ import { Thumbnail, Inspect } from './Inspect.js';
 import './museum.css';
 
 type Props = {
+  desk: () => void;
   chosen: number[];
   choose: (ids: number[]) => void;
   open: (ids: number[]) => void;
@@ -92,7 +92,7 @@ function Modal({ children, close, title }: { children: ReactNode; close: () => v
     </dialog>
   );
 }
-export function Museum({ chosen, choose, open, canEdit }: Props) {
+export function Museum({ chosen, choose, open, canEdit, desk }: Props) {
   const [wing, setWing] = useState(-1),
     [ready, loaded] = useState(false),
     [flat, fallback] = useState(false);
@@ -290,10 +290,15 @@ export function Museum({ chosen, choose, open, canEdit }: Props) {
       </div>
       <header className="mh-header">
         {home ? (
-          <div className="mh-brand">
-            <Landmark />
+          <button
+            className="mh-brand"
+            aria-label="Back to Curator’s Desk"
+            title="Curator’s Desk"
+            onClick={desk}
+          >
+            <ArrowLeft />
             CaseFit<span>The Torchlit Hall</span>
-          </div>
+          </button>
         ) : (
           <button className="mh-return" onClick={() => change(-1)}>
             <ArrowLeft />

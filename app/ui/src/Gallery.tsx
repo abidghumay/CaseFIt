@@ -57,12 +57,13 @@ function amberGlow() {
 }
 
 // Geometry is in metres. Three's vertical axis is Y, so the plan maps to (x, z, -y).
-function build(
+export function buildGallery(
   layout: Props['layout'],
   selected: string,
   synthetic: boolean,
   models: Map<number, T.Group>,
   ready: () => void,
+  mounts?: Map<string, T.Group>,
 ) {
   const scene = new T.Scene();
   const anchors: { id: string; label: string; point: T.Vector3 }[] = [];
@@ -115,7 +116,7 @@ function build(
     -(minY + maxY) / 2,
   );
   const radius = Math.max(3, Math.hypot(maxX - minX, maxY - minY) / 2);
-  const walls: { mesh: T.Group; mid: T.Vector3; normal: T.Vector3 }[] = [];
+  const walls: { width: number; height: number; mesh: T.Group; mid: T.Vector3; normal: T.Vector3 }[] = [];
   for (const r of layout.zones) {
     const points = r.polygonM.map((p) => new T.Vector2(p.xM, p.yM));
     if (T.ShapeUtils.isClockWise(points)) points.reverse();
@@ -163,7 +164,13 @@ function build(
       scene.add(wall);
       const along = new T.Vector3(Math.cos(theta), 0, -Math.sin(theta));
       const normal = new T.Vector3(Math.sin(theta), 0, Math.cos(theta));
-      walls.push({ mesh: wall, mid: wall.position.clone().addScaledVector(along, len / 2), normal });
+      walls.push({
+        width: len,
+        height: h,
+        mesh: wall,
+        mid: wall.position.clone().addScaledVector(along, len / 2),
+        normal,
+      });
       box(wall, stone, len / 2, h / 2, 0.075, len + 0.14, h, 0.15);
       box(wall, edge, len / 2, 0.09, -0.024, len, 0.18, 0.05);
       box(wall, edge, len / 2, h - 0.12, -0.03, len, 0.14, 0.06);
@@ -238,6 +245,11 @@ function build(
     }
     if (b > 0.25) box(group, brass, 0, b * 0.62, d / 2 + 0.01, 0.35, 0.125, 0.024);
     objects.forEach((o, i) => {
+      const mountParent = mounts ? new T.Group() : group;
+      if (mounts) {
+        mounts.set(o.objectId, mountParent);
+        group.add(mountParent);
+      }
       const { widthM: ow, heightM: oh, depthM: od } = o.mountedDimensionsM;
       const x = ((i + 0.5) / objects.length - 0.5) * w,
         y = b + 0.08 + oh / 2;
@@ -259,14 +271,14 @@ function build(
         mount.add(model);
         mount.scale.setScalar(scale);
         mount.position.set(x, b + 0.09 + (size.y * scale) / 2, 0);
-        group.add(mount);
-        box(group, edge, x, b + 0.075, 0, ow, 0.03, od);
+        mountParent.add(mount);
+        box(mountParent, edge, x, b + 0.075, 0, ow, 0.03, od);
         return;
       }
-      box(group, frame, x, y, 0, ow + 0.04, oh + 0.04, od);
-      box(group, brass, x, y, od / 2, ow, oh, 0.014);
+      box(mountParent, frame, x, y, 0, ow + 0.04, oh + 0.04, od);
+      box(mountParent, brass, x, y, od / 2, ow, oh, 0.014);
       box(
-        group,
+        mountParent,
         new T.MeshStandardMaterial({ color: 0x833f30 }),
         x,
         y,
@@ -278,7 +290,7 @@ function build(
       if (o.objectId === 'obj-mounted-1')
         for (let j = -2; j <= 2; j++) {
           const ornament = box(
-            group,
+            mountParent,
             brass,
             x + j * ow * 0.155,
             y,
@@ -313,7 +325,16 @@ function build(
   sun.shadow.bias = -0.0002;
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);
-  return { scene, anchors, center, radius, walls, lamps, targets };
+  return {
+    scene,
+    anchors,
+    center,
+    radius,
+    walls,
+    lamps,
+    targets,
+    materials: { stone, tile, oak, trim, frame, brass, glass, silk, edge },
+  };
 }
 
 const overview = { angle: 0.32, elevation: 0.64, scale: 1 };
@@ -367,7 +388,7 @@ export default function Gallery({ layout, selected, select, fallback, lights, sy
     const renderer = engine.current;
     if (!renderer) return;
     const cache = models.current;
-    const { scene, anchors, center, radius, walls, lamps, targets } = build(
+    const { scene, anchors, center, radius, walls, lamps, targets } = buildGallery(
       layout,
       selected,
       synthetic,

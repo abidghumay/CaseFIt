@@ -41,14 +41,16 @@ function ObjectIcon({ index }: { index: number | undefined }) {
 }
 const Gallery = lazy(() => import('./Gallery.js'));
 type DProps = Props & {
+  initialCase?: string;
   report?: ValidationReport;
   go: (s: 'Checks' | 'Requirements' | 'Environment') => void;
 };
-export function Designer({ draft, change, report, go }: DProps) {
+export function Designer({ draft, change, report, go, initialCase }: DProps) {
   const { layout } = draft.plan;
   const { zones, cases, objects, environment: env } = layout;
   const [id, select] = useState(
     () =>
+      cases.find((c) => c.caseId === initialCase)?.caseId ||
       (draft.synthetic && objects.find((o) => museumIndex(o.objectId) !== undefined)?.assignedCaseId) ||
       cases[1]?.caseId ||
       cases[0]?.caseId ||
