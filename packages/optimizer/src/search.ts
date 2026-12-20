@@ -17,7 +17,7 @@ import {
 } from '@casefit/physics';
 import { assessIndexed } from './assessment.js';
 import { indexEvidence, overlap, peakLoad, type EvidenceIndex } from './coverage.js';
-import { validateIndexed } from './validator.js';
+import { checkIndexed, validateIndexed } from './validator.js';
 
 export interface SearchBudget {
   maxStates: number;
@@ -222,6 +222,12 @@ function search(
     if (rejectedReasons.size < 100) rejectedReasons.add(reason);
   };
   const currentAssignment: Record<string, string> = Object.create(null);
+  function rejected(report: Pick<ValidationReport, 'overallStatus' | 'unknowns' | 'findings'>, prefix = '') {
+    if (scenarios.length && report.overallStatus === 'needs_evidence_indeterminate') incomplete = true;
+    for (const reason of report.unknowns) reject(prefix + reason);
+    for (const f of report.findings)
+      if (f.status !== 'meets_checked_conditions') for (const reason of f.reasons) reject(prefix + reason);
+  }
   function dfs(objIdx: number): void {
     if (objIdx === objects.length) {
       const candidateLayout: RoomLayout = {
@@ -231,21 +237,22 @@ function search(
           assignedCaseId: currentAssignment[o.objectId],
         })),
       };
-      // Empty scenarios are supported for explicitly evidence-only assignment searches.
-      const preliminary = validateIndexed(null, clauses, candidateLayout, evidence, revision, job.index);
-      const report =
-        scenarios.length && preliminary.overallStatus === 'meets_checked_conditions'
-          ? job.assess(candidateLayout, deadline)
-          : preliminary;
+      // Screen before simulation without hashing a throwaway report. All returned
+      // results, including evidence-only searches, still use the full validator.
+      if (scenarios.length) {
+        const preliminary = checkIndexed(null, clauses, candidateLayout, job.index);
+        if (preliminary.overallStatus !== 'meets_checked_conditions') {
+          if (Date.now() >= deadline) truncated = true;
+          return rejected(preliminary);
+        }
+      }
+      const report = scenarios.length
+        ? job.assess(candidateLayout, deadline)
+        : validateIndexed(null, clauses, candidateLayout, evidence, revision, job.index);
       if (Date.now() >= deadline) truncated = true;
       if (report.overallStatus !== 'meets_checked_conditions') {
-        if (scenarios.length && report.overallStatus === 'needs_evidence_indeterminate') incomplete = true;
         const prefix = report.scenarios.length === 1 ? `[${report.scenarios[0]!.scenarioId}] ` : '';
-        for (const reason of report.unknowns) reject(prefix + reason);
-        for (const f of report.findings)
-          if (f.status !== 'meets_checked_conditions')
-            for (const reason of f.reasons) reject(prefix + reason);
-        return;
+        return rejected(report, prefix);
       }
 
       const movesFromBase = objects.filter(

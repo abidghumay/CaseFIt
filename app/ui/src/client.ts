@@ -1,9 +1,11 @@
 import {
   localAccess,
+  currentBoard,
   starter,
   saveRevision,
   prepareReview,
   type Board,
+  type Job,
   type Draft,
   type Workspace,
   type Review,
@@ -15,10 +17,20 @@ export const hosted = import.meta.env.MODE === 'forge';
 const now = () => new Date().toISOString();
 const storage = 'casefit.studio.v1';
 const snapshot = (rev: number) => storage + ':' + rev;
-let worker: Worker | undefined;
+let worker: { id: string; stop(): void } | undefined;
+const workerLock = (id: string) => storage + ':worker:' + id;
+const maxRunMs = 300_000;
+
+async function abandoned(job: Job) {
+  const age = Date.now() - Date.parse(job.started);
+  if (!Number.isFinite(age) || age >= maxRunMs) return true;
+  if (worker?.id === job.id || !navigator.locks) return false;
+  // A live worker in another tab owns this lock. A reload or closed tab releases it.
+  return navigator.locks.request(workerLock(job.id), { ifAvailable: true }, (lock) => !!lock);
+}
 function read(): Board | undefined {
   const raw = localStorage.getItem(storage);
-  return raw ? JSON.parse(raw) : undefined;
+  return raw ? currentBoard(JSON.parse(raw)) : undefined;
 }
 function write(b: Board, revision = false) {
   if (revision) localStorage.setItem(snapshot(b.draft.plan.revision), JSON.stringify(b.draft));
@@ -44,6 +56,23 @@ export async function viewIssue(key: string) {
 export async function source(issue: string, page: string) {
   return (await invoke<{ version: string }>({ action: 'source', issue, page })).version;
 }
+export function repair(issue: string, recovery: NonNullable<Workspace['recovery']>) {
+  return invoke<Workspace>({
+    action: 'repair',
+    issue,
+    expected: recovery.revision,
+    positions: recovery.positions,
+  });
+}
+export async function checkProgress(issue: string, expected: number) {
+  if (hosted) {
+    const progress = await invoke<{ revision: number; status?: Job['status'] }>({ action: 'status', issue });
+    if (progress.revision === expected && (progress.status === 'running' || progress.status === 'queued'))
+      return progress.status;
+  }
+  // Always refresh permissions and source versions before showing results.
+  return request('open', issue);
+}
 export async function previous(issue: string, expected: number): Promise<Draft> {
   if (hosted) return (await invoke<{ draft: Draft }>({ action: 'revision', issue, expected })).draft;
   const raw = localStorage.getItem(snapshot(expected));
@@ -59,7 +88,7 @@ export async function request(
   decision?: Review['decision'],
 ): Promise<Workspace> {
   if (hosted) return invoke({ action, issue, expected, draft, decision });
-  const local = () => {
+  const local = async () => {
     let b = read();
     if (!b) {
       b = saveRevision(undefined, starter(localAccess), 0, localAccess, now());
@@ -67,17 +96,34 @@ export async function request(
     }
     if (action !== 'open' && expected !== b.draft.plan.revision)
       throw Error('Revision changed in another tab. Reload to continue.');
+    if (action === 'open' && b.job?.status === 'running' && (await abandoned(b.job))) {
+      if (worker?.id === b.job.id) worker.stop();
+      b.job.status = 'failed';
+      b.job.message = 'The local check was interrupted. Run checks again.';
+      write(b);
+    }
     if (action === 'save') {
       b = saveRevision(b, draft, expected, localAccess, now());
       write(b, true);
     }
     if (action === 'run') {
-      worker?.terminate();
+      worker?.stop();
       const running = new CheckWorker();
-      worker = running;
       const id = crypto.randomUUID();
-      b.job = { id, status: 'running', started: now() };
-      write(b);
+      let release: (() => void) | undefined;
+      if (navigator.locks) {
+        const lifetime = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        void navigator.locks.request(workerLock(id), () => lifetime);
+      }
+      const stop = () => {
+        clearTimeout(timeout);
+        running.terminate();
+        release?.();
+        if (worker?.id === id) worker = undefined;
+      };
+      worker = { id, stop };
       const complete = (result?: Result) => {
         const current = read();
         if (current?.job?.id !== id || current.job.status !== 'running') return;
@@ -89,17 +135,29 @@ export async function request(
         };
         write(current);
       };
-      const finish = (result?: Result) => {
-        running.terminate();
-        if (navigator.locks) void navigator.locks.request(storage, () => complete(result));
-        else complete(result);
+      const finish = async (result?: Result) => {
+        try {
+          if (navigator.locks) await navigator.locks.request(storage, () => complete(result));
+          else complete(result);
+        } finally {
+          stop();
+        }
       };
+      const timeout = setTimeout(() => void finish(), maxRunMs);
       running.onmessage = (e) => finish(e.data);
       running.onerror = () => finish();
-      running.postMessage(b.draft);
+      running.onmessageerror = () => finish();
+      try {
+        running.postMessage(b.draft);
+        b.job = { id, status: 'running', started: now() };
+        write(b);
+      } catch (e) {
+        stop();
+        throw e;
+      }
     }
     if (action === 'cancel' && b.job) {
-      worker?.terminate();
+      if (worker?.id === b.job.id) worker.stop();
       b.job.status = 'cancelled';
       write(b);
     }

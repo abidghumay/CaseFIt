@@ -4,7 +4,15 @@ import { Queue, type AsyncEvent } from '@forge/events';
 import { kvs } from '@forge/kvs';
 import { randomUUID } from 'node:crypto';
 import { InputError, requireInput, type Access } from '@casefit/studio';
-import { command, consume, dispatch, type EventBody, type Host, type Repository } from './workflow.js';
+import {
+  command,
+  consume,
+  dispatch,
+  UnavailablePage,
+  type EventBody,
+  type Host,
+  type Repository,
+} from './workflow.js';
 
 const jobs = new Queue<EventBody>({ key: 'casefit-checks' });
 const plain = <T>(data: T): T => JSON.parse(JSON.stringify(data));
@@ -36,7 +44,13 @@ const repository: Repository = {
     try {
       return await work();
     } finally {
-      await kvs.delete(lease);
+      // The lease expires independently. Cleanup cannot undo a committed save
+      // and must not turn its acknowledgement into a request to retry.
+      try {
+        await kvs.delete(lease);
+      } catch {
+        console.warn('CaseFit write lease cleanup failed. Waiting for expiration.');
+      }
     }
   },
 };
@@ -91,6 +105,8 @@ function host(user: Access): Host {
     },
     async pageVersion(id) {
       const page = await asUser().requestConfluence(route`/wiki/api/v2/pages/${id}`);
+      if (page.status === 403 || page.status === 404)
+        throw new UnavailablePage('The linked page is missing or access is restricted.');
       requireInput(page.ok, 'This linked page is unavailable. Check Confluence access and the page ID.');
       return String((await page.json()).version.number);
     },

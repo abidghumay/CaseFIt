@@ -186,6 +186,14 @@ export function nextStep(
       action: 'Open designer',
       to: 'Designer',
     };
+  if (running && !dirty)
+    return {
+      heading: 'Assessment',
+      title: 'Full checks in progress',
+      text: 'The saved revision is being checked. You can follow the results in the studio.',
+      action: 'Track checks',
+      to: 'Checks',
+    };
   if (!v)
     return {
       heading: 'Live assessment',
@@ -232,14 +240,6 @@ export function nextStep(
       text: v.unknowns[0] || 'Review missing measurements and requirements before making a decision.',
       action: 'Review requirements',
       to: 'Requirements',
-    };
-  if (running && !dirty)
-    return {
-      heading: 'Assessment',
-      title: 'Full checks in progress',
-      text: 'The saved revision is being checked. You can follow the results in the studio.',
-      action: 'Track checks',
-      to: 'Checks',
     };
   if (!dirty && workspace.board?.job?.status === 'done' && workspace.board.job.result)
     return {

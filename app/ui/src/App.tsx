@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, lazy, Suspense } from 'react';
+import { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react';
 import { addCollection, museumIndex } from './museum/exhibition.js';
 import {
   Landmark,
@@ -22,7 +22,7 @@ import {
   History,
 } from 'lucide-react';
 import { starter, parseDraft, type Workspace, type Draft, type Review } from '@casefit/studio';
-import { context, hosted, request, previous, viewIssue } from './client.js';
+import { context, hosted, request, previous, viewIssue, repair, checkProgress } from './client.js';
 import { applyAdjustment } from '@casefit/optimizer';
 import { Twin } from './Twin.js';
 import { Designer } from './Designer.js';
@@ -30,6 +30,7 @@ import { Requirements } from './Requirements.js';
 import { EnvironmentView } from './Environment.js';
 import { Checks, Reviews } from './Results.js';
 import { usePreview } from './usePreview.js';
+import { needsPreview, pollChecks } from './assessment.js';
 import { Dates, Text, ErrorLine, download, type Change } from './fields.js';
 import '@fontsource-variable/dm-sans/index.css';
 import './studio.css';
@@ -70,11 +71,11 @@ export function App() {
         : 'desk',
   );
   const offline = location.hash === '#physics' && !hosted;
-  async function open(id: string) {
+  async function open(id: string, recovery?: Workspace['recovery']) {
     busy(true);
     fail('');
     try {
-      const w = await request('open', id);
+      const w = recovery ? await repair(id, recovery) : await request('open', id);
       set(w);
       start(w.board?.draft);
       key(w.access.key);
@@ -130,6 +131,29 @@ export function App() {
         <Brand />
         {loading ? (
           <p>Opening workspace…</p>
+        ) : workspace?.recovery ? (
+          <>
+            <h1>Linked pages unavailable</h1>
+            <p>
+              Missing or restricted pages affect {workspace.recovery.positions.length}{' '}
+              {workspace.recovery.positions.length === 1 ? 'requirement' : 'requirements'}. Restore access and
+              retry to keep them. As a verifier, you can also retire these requirements in a new revision.
+              Earlier revisions remain access-controlled.
+            </p>
+            <button onClick={() => void open(issue)}>Retry access</button>
+            <button
+              onClick={() => {
+                if (
+                  confirm(
+                    'Retire the inaccessible requirements and invalidate prior checks? Review and replace the requirements before running new checks.',
+                  )
+                )
+                  void open(issue, workspace.recovery);
+              }}
+            >
+              Retire unavailable requirements
+            </button>
+          </>
         ) : workspace ? (
           <>
             <h1>{workspace.access.key}</h1>
@@ -218,14 +242,16 @@ function Studio({
     [busy, wait] = useState(false);
   const settings = useRef<HTMLDialogElement>(null);
   const rev = board?.draft.plan.revision ?? 0;
-  const dirty = JSON.stringify(board?.draft) !== JSON.stringify(draft);
+  const dirty = useMemo(
+    () => board?.draft !== draft && JSON.stringify(board?.draft) !== JSON.stringify(draft),
+    [board?.draft, draft],
+  );
   const job = board?.job;
   const running = job?.status === 'queued' || job?.status === 'running';
   const { plan } = draft;
-  const preview = usePreview({
-    kind: 'assessment',
-    ...draft,
-  });
+  const preview = usePreview(
+    needsPreview(screen, tab, dirty, workspace) ? { kind: 'assessment', ...draft } : null,
+  );
   const saved = !dirty && !changedSources.length ? job?.result : undefined;
   const result = changedSources.length ? undefined : (saved ?? preview?.value);
   const issue = access.key;
@@ -253,30 +279,25 @@ function Studio({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+  const [pollError, reportPollError] = useState('');
   useEffect(() => {
+    reportPollError('');
     if (!running || busy) return;
-    let active = true;
-    let timer: number;
-    const poll = async () => {
-      try {
-        const next = await request('open', issue);
-        if (!active) return;
-        if (next.board?.draft.plan.revision !== rev) {
-          fail('A newer revision exists. Reload before continuing.');
-          return;
-        }
-        set(next);
-        if (['running', 'queued'].includes(next.board.job?.status ?? ''))
-          timer = window.setTimeout(poll, hosted ? 2500 : 500);
-      } catch (e) {
-        if (active) fail(message(e));
-      }
-    };
-    timer = window.setTimeout(poll, hosted ? 1500 : 350);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
+    return pollChecks(
+      hosted,
+      rev,
+      () => checkProgress(issue, rev),
+      (next) => {
+        if (typeof next !== 'string') set(next);
+        else
+          set((w) => {
+            const b = w.board;
+            if (!b?.job || b.job.status === next) return w;
+            return { ...w, board: { ...b, job: { ...b.job, status: next } } };
+          });
+      },
+      reportPollError,
+    );
   }, [running, busy, rev, issue]);
   function load(w: Workspace) {
     set(w);
@@ -292,7 +313,9 @@ function Studio({
     fail('');
     try {
       if (action === 'reload') {
-        load(await request('open', issue));
+        const w = await request('open', issue);
+        if (w.recovery) throw Error('Linked pages unavailable. Reopen CaseFit to repair the plan.');
+        load(w);
         return;
       }
       let n = rev;
@@ -315,6 +338,7 @@ function Studio({
   const discard = () => !dirty || confirm('Discard your unsaved changes?');
   const warn =
     error ||
+    pollError ||
     job?.message ||
     (changedSources.length
       ? 'Confluence source changed. Refresh and verify the affected requirements.'
@@ -340,7 +364,7 @@ function Studio({
       <Suspense fallback={<div className="museum-load">Opening the curator’s desk…</div>}>
         <CuratorDesk
           {...{ draft, workspace, dirty, result }}
-          error={error || preview?.error}
+          error={error || pollError || preview?.error}
           explore={() => switchScreen('collections')}
           studio={(to, selected) => {
             setInitialCase(selected);

@@ -16,12 +16,12 @@ function createWorker() {
 
 // Independent lifetimes keep a slider movement from cancelling the room preview.
 // The worker is reused after completion, terminated on supersession or timeout.
-export function usePreview<T extends Job>(job: T) {
+export function usePreview<T extends Job>(job: T | null) {
   type Answer = Answers[T['kind']];
   const worker = useRef<Worker | null>(null);
   const cache = useRef(new Map<string, Answer>());
   const [response, setResponse] = useState<{ key: string; value?: Answer; error?: string }>();
-  const key = JSON.stringify(job);
+  const key = job ? JSON.stringify(job) : '';
   useEffect(
     () => () => {
       worker.current?.terminate();
@@ -30,6 +30,7 @@ export function usePreview<T extends Job>(job: T) {
     [],
   );
   useEffect(() => {
+    if (!key) return;
     const saved = cache.current.get(key);
     if (saved) {
       setResponse({ key, value: saved });

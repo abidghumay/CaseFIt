@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   assess,
+  currentBoard,
   InputError,
   prepareReview,
   requireInput,
@@ -31,7 +32,8 @@ export interface Host {
   now(): string;
 }
 export const command = z.object({
-  action: z.enum(['open', 'save', 'revision', 'run', 'cancel', 'review', 'source']),
+  action: z.enum(['open', 'save', 'revision', 'run', 'cancel', 'review', 'source', 'status', 'repair']),
+  positions: z.array(z.number().int().nonnegative()).min(1).max(100).optional(),
   issue: z
     .string()
     .regex(/^(?:[A-Za-z][A-Za-z0-9_]*-)?[0-9]+$/)
@@ -93,39 +95,82 @@ export async function consume(event: EventBody, repo: Repository) {
   });
 }
 
-export async function sourceChanges(draft: Draft, host: Host) {
-  const refs = draft.clauses.filter((c) => c.source.sourceDocumentId.startsWith('confluence:'));
-  const ids = [...new Set(refs.map((c) => c.source.sourceDocumentId.slice(11)))];
-  requireInput(ids.length <= 8, 'Link up to eight Confluence pages per plan.');
-  const versions = new Map(
-    await Promise.all(ids.map(async (id) => [id, await host.pageVersion(id)] as const)),
-  );
-  return refs
-    .filter(
-      (c) =>
-        c.state !== 'rejected' &&
-        c.state !== 'superseded' &&
-        versions.get(c.source.sourceDocumentId.slice(11)) !== c.source.sourceRevision,
-    )
-    .map((c) => c.clauseId);
+export class UnavailablePage extends InputError {}
+type Clause = Draft['clauses'][number];
+const linked = (c: Clause) => c.source.sourceDocumentId.startsWith('confluence:');
+const archived = (c: Clause) => linked(c) && (c.state === 'rejected' || c.state === 'superseded');
+// Inactive links require no Confluence requests. Do not send their contents to
+// a user whose access was never checked. Preserve them in the stored revision.
+function visible(draft: Draft): Draft {
+  return { ...draft, clauses: draft.clauses.filter((c) => !archived(c)) };
 }
 
 export async function dispatch(
   user: Access,
   cmd: Command,
   host: Host,
-): Promise<Workspace | { version: string } | { draft: Draft }> {
+): Promise<
+  Workspace | { version: string } | { draft: Draft } | { revision: number; status?: Job['status'] }
+> {
   const repo = host.repository;
   const key = 'casefit:' + user.project + ':' + user.id;
-  const load = () => repo.get<Board>(key);
-  const present = async (board?: Board): Promise<Workspace> => {
-    const changedSources = board ? await sourceChanges(board.draft, host) : [];
+  const load = async () => {
+    const board = await repo.get<Board>(key);
+    return board && currentBoard(board);
+  };
+  // One access/version check per page per invocation. Never share across users or requests.
+  const versions = new Map<string, string | null>();
+  async function inspect(draft: Draft) {
+    const refs = draft.clauses.filter((c) => linked(c) && !archived(c));
+    const page = (c: Clause) => c.source.sourceDocumentId.slice(11);
+    const ids = [...new Set(refs.map(page))];
+    requireInput(ids.length <= 8, 'Link up to eight Confluence pages per plan.');
+    await Promise.all(
+      ids
+        .filter((id) => !versions.has(id))
+        .map(async (id) => {
+          try {
+            versions.set(id, await host.pageVersion(id));
+          } catch (e) {
+            if (!(e instanceof UnavailablePage)) throw e;
+            versions.set(id, null);
+          }
+        }),
+    );
+    return {
+      missing: refs.filter((c) => versions.get(page(c)) === null),
+      changed: refs.filter((c) => versions.get(page(c)) !== c.source.sourceRevision).map((c) => c.clauseId),
+    };
+  }
+  const unavailable = 'A linked page is unavailable. Restore access or ask a verifier to repair the plan.';
+  const present = (board?: Board, changedSources: string[] = []): Workspace => {
+    if (board) board = { ...board, draft: visible(board.draft) };
     if (board && changedSources.length) {
       board = { ...board, job: undefined, reviews: board.reviews.map((r) => ({ ...r, state: 'stale' })) };
     }
     return { access: user, board, changedSources };
   };
-  if (cmd.action === 'open') return present(await load());
+  if (cmd.action === 'status') {
+    const b = await load();
+    return { revision: b?.draft.plan.revision ?? 0, status: b?.job?.status };
+  }
+  if (cmd.action === 'open') {
+    const b = await load();
+    if (!b) return present();
+    const { missing, changed } = await inspect(b.draft);
+    if (missing.length) {
+      requireInput(user.verify && user.edit, unavailable);
+      return {
+        access: user,
+        changedSources: [],
+        recovery: {
+          revision: b.draft.plan.revision,
+          positions: missing.map((c) => b.draft.clauses.indexOf(c)),
+        },
+      };
+    }
+    return present(b, changed);
+  }
   if (cmd.action === 'source') {
     requireInput(cmd.page && user.edit, 'An editor and a page ID are required.');
     return { version: await host.pageVersion(cmd.page) };
@@ -134,22 +179,50 @@ export async function dispatch(
     requireInput(user.edit, 'Edit permission required for revision history.');
     const prior = await repo.get<Board>(snapshot(key, cmd.expected));
     requireInput(prior, 'Revision not found.');
-    await sourceChanges(prior.draft, host);
-    return { draft: prior.draft };
+    requireInput(!(await inspect(prior.draft)).missing.length, unavailable);
+    return { draft: visible(prior.draft) };
   }
+  let changedSources: string[] = [];
   const updated = await repo.lock(key, async () => {
     const b = await load();
-    if (b && cmd.action === 'save') await sourceChanges(b.draft, host);
-    if (cmd.action === 'save') {
-      const next = saveRevision(b, cmd.draft, cmd.expected, user, host.now());
-      const changed = await sourceChanges(next.draft, host);
-      requireInput(!changed.length, 'Refresh the changed source versions before saving.');
+    if (cmd.action === 'save' || cmd.action === 'repair') {
+      requireInput(user.edit, 'Jira edit permission required.');
+      const missing = b ? (await inspect(b.draft)).missing : [];
+      let input = cmd.draft;
+      if (cmd.action === 'repair') {
+        requireInput(b && user.verify, 'Verifier permission required.');
+        requireInput(
+          missing.length &&
+            missing.length === cmd.positions?.length &&
+            missing.every((c, i) => b.draft.clauses.indexOf(c) === cmd.positions![i]),
+          'Page access changed. Reopen the plan.',
+        );
+        // Only the verifier's explicit confirmation can retire blocked links.
+        // The frozen previous revision still requires the original page permissions.
+        input = {
+          ...b.draft,
+          clauses: b.draft.clauses.map((c) => (missing.includes(c) ? { ...c, state: 'rejected' } : c)),
+        };
+      } else {
+        requireInput(!missing.length, unavailable);
+      }
+      // Previously archived clauses stay in their protected snapshot. They
+      // must not prevent removing an object or restoring an earlier revision.
+      const previous = b && cmd.action === 'save' ? { ...b, draft: visible(b.draft) } : b;
+      const next = saveRevision(previous, input, cmd.expected, user, host.now());
+      const checked = await inspect(next.draft);
+      requireInput(!checked.missing.length, unavailable);
+      changedSources = checked.changed;
+      requireInput(
+        cmd.action === 'repair' || !changedSources.length,
+        'Refresh the changed source versions before saving.',
+      );
       await repo.commit(key, snapshot(key, next.draft.plan.revision), bounded(next), b);
       return next;
     }
     requireInput(b && b.draft.plan.revision === cmd.expected, 'Revision changed. Reload to continue.');
     requireInput(
-      !(await sourceChanges(b.draft, host)).length,
+      !(await inspect(b.draft)).changed.length,
       'Source changed. Refresh and verify the affected requirements.',
     );
     if (cmd.action === 'cancel') {
@@ -178,7 +251,8 @@ export async function dispatch(
     } else {
       requireInput(cmd.decision && user.review, 'Review permission required.');
       const requested = prepareReview(b, user, cmd.decision, host.now(), host.id());
-      let review = b.reviews.find((r) => r.revision === cmd.expected && r.state !== 'stale');
+      let review = b.reviews.find((r) => r.revision === cmd.expected);
+      requireInput(review?.state !== 'stale', 'Save a new revision before replacing an outdated decision.');
       if (review) {
         requireInput(
           review.decision === cmd.decision && review.reviewer === user.actor,
@@ -213,5 +287,5 @@ export async function dispatch(
     await repo.put(key, bounded(b));
     return b;
   });
-  return present(updated);
+  return present(updated, changedSources);
 }

@@ -5,6 +5,7 @@ import {
   ClauseVersionSchema,
   CaseEvidenceSchema,
   SCHEMA_VERSION,
+  VALIDATOR_VERSION,
   canonicalStringify,
   canonicalUnits,
   createSharedIntegrationFixture,
@@ -55,7 +56,19 @@ export type Job = {
 export type Review = ReviewPublication & { revision: number; commentId?: string };
 export type Summary = { revision: number; author: string; saved: string; name: string };
 export type Board = { draft: Draft; reviews: Review[]; job?: Job; history: Summary[] };
-export type Workspace = { access: Access; board?: Board; changedSources: string[] };
+export type Workspace = {
+  access: Access;
+  board?: Board;
+  changedSources: string[];
+  recovery?: { revision: number; positions: number[] };
+};
+
+// A stored assessment can outlive a validator deployment. Keep the audit trail
+// but require fresh checks before displaying or publishing a current decision.
+export function currentBoard(b: Board): Board {
+  if (b.job?.status !== 'done' || b.job.result?.validation.validatorVersion === VALIDATOR_VERSION) return b;
+  return { ...b, job: undefined, reviews: b.reviews.map((r) => ({ ...r, state: 'stale' })) };
+}
 
 export const localAccess: Access = {
   project: 'EXH',
@@ -264,8 +277,10 @@ export function saveRevision(
     const prior = old?.plan.layout.cases.find((c) => c.caseId === item.caseId);
     if (!prior) continue;
     const rated = ({ label, evidenceIds, configurationId, ...rest }: typeof item) => rest;
-    if (!matches(rated(item), rated(prior)) && item.configurationId === prior.configurationId)
+    if (!matches(rated(item), rated(prior)) && item.configurationId === prior.configurationId) {
       item.configurationId = item.caseId + '-r' + plan.revision;
+      if (item.configurationId === prior.configurationId) item.configurationId += '-updated';
+    }
     if (item.configurationId !== prior.configurationId) {
       requireInput(
         !evidence.some(
@@ -302,6 +317,17 @@ export function saveRevision(
   }
   for (const e of evidence) {
     const prior = old?.evidence.find((p) => p.evidenceId === e.evidenceId);
+    if (!prior || prior.configurationId !== e.configurationId || prior.caseId !== e.caseId)
+      requireInput(
+        e.revisionId.trim() &&
+          !old?.evidence.some(
+            (p) =>
+              (p.evidenceId === e.evidenceId || (p.caseId === e.caseId && p.metric === e.metric)) &&
+              p.revisionId.trim() === e.revisionId.trim() &&
+              (p.configurationId !== e.configurationId || p.caseId !== e.caseId),
+          ),
+        'Use a new evidence revision when changing its case or configuration.',
+      );
     if (!matches(e, prior)) e.version = (prior?.version ?? 0) + 1;
   }
   if (old)
@@ -360,7 +386,9 @@ export function prepareReview(
   const result = board.job?.result;
   const { plan } = board.draft;
   requireInput(
-    board.job?.status === 'done' && result?.validation.revision === plan.revision,
+    board.job?.status === 'done' &&
+      result?.validation.revision === plan.revision &&
+      result.validation.validatorVersion === VALIDATOR_VERSION,
     'Run checks on the saved revision first.',
   );
   requireInput(

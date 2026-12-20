@@ -7,7 +7,7 @@ import {
 } from '@casefit/contracts';
 import { compile, simulateDisplay, type PhysicalLayout, type PhysicalScenario } from '@casefit/physics';
 import { validateIndexed } from './validator.js';
-import { indexEvidence, type EvidenceIndex } from './coverage.js';
+import { indexEvidence, overlap, type EvidenceIndex } from './coverage.js';
 
 /** The same full-period checks apply to the current assignment and every finalist. */
 export function assessLayout(
@@ -31,6 +31,29 @@ export function assessLayout(
   );
 }
 
+// Share one integrated window across limits on the same object and dates.
+// The physics engine already integrates whole-display doses for every receiver.
+function lightWindows(layout: PhysicalLayout, clauses: ClauseVersion[]) {
+  if (!layout.environment?.objectLight?.length) return;
+  const objects = new Map(layout.objects.map((o) => [o.objectId, o]));
+  const windows = new Map<string, { objectId: string; from: number; to: number }>();
+  for (const c of clauses) {
+    if (c.state !== 'verified' || (c.metric !== 'illuminance_lux' && c.metric !== 'lux_hours')) continue;
+    const obj = objects.get(c.objectId);
+    if (!obj) continue;
+    const span = overlap(obj.displayInterval, c.effectiveDates);
+    if (!span) continue;
+    if (
+      c.metric === 'lux_hours' &&
+      span.from === Date.parse(obj.displayInterval.start) &&
+      span.to === Date.parse(obj.displayInterval.end)
+    )
+      continue;
+    windows.set(JSON.stringify([obj.objectId, span.from, span.to]), { objectId: obj.objectId, ...span });
+  }
+  return windows.size ? [...windows.values()] : undefined;
+}
+
 export function assessIndexed(
   layout: PhysicalLayout,
   clauses: ClauseVersion[],
@@ -46,6 +69,7 @@ export function assessIndexed(
   const failures: string[] = [];
   if (!scenarios.length) failures.push('No assessment scenario provided');
   let model: ReturnType<typeof compile> | undefined;
+  const windows = lightWindows(layout, clauses);
   for (const scenario of scenarios) {
     if (Date.now() >= deadlineMs) {
       failures.push('Search deadline exceeded');
@@ -58,7 +82,7 @@ export function assessIndexed(
         failures.push('Search deadline exceeded');
         break;
       }
-      const result = run(model, scenario, Math.min(30000, remaining));
+      const result = run(model, scenario, Math.min(30000, remaining), windows);
       reports.push(validateIndexed(result, clauses, layout, evidence, revision, index));
     } catch (error) {
       if (!(error instanceof CaseFitError)) throw error;

@@ -4,6 +4,7 @@ import {
   consume,
   dispatch,
   command,
+  UnavailablePage,
   type Host,
   type Repository,
   type EventBody,
@@ -171,5 +172,68 @@ describe('Forge issue workflow', () => {
     d2.evidence[0]!.range!.max = 42;
     expect(() => saveRevision(undefined, d2, 0, user, 'now')).toThrow();
     expect(() => saveRevision(undefined, { ...starter(user), scenarios: [] }, 0, user, 'now')).toThrow();
+  });
+  it('returns only recovery metadata and lets a verifier retire unavailable links in a new revision', async () => {
+    const m = mock(),
+      d = starter(user);
+    d.clauses[0]!.source = { sourceDocumentId: 'confluence:123', sourceRevision: '1', locator: 'private' };
+    await m.save(d);
+    await m.run();
+    m.host.pageVersion = vi.fn(async () => {
+      throw new UnavailablePage('restricted');
+    });
+    const w = await m.call('open');
+    expect(w.recovery).toEqual({ revision: 1, positions: [0] });
+    expect(w.board).toBeUndefined();
+    await expect(m.call('open', {}, { ...user, verify: false })).rejects.toThrow(/unavailable/);
+    await expect(m.call('revision')).rejects.toThrow(/unavailable/);
+    await expect(m.save(d, 1)).rejects.toThrow(/unavailable/);
+    await expect(m.call('repair', { positions: [0] }, { ...user, verify: false })).rejects.toThrow(
+      /Verifier/,
+    );
+    await expect(m.call('repair', { positions: [1] })).rejects.toThrow(/access changed/);
+    const repaired = await m.call('repair', { positions: [0] });
+    expect(repaired.board?.draft.plan.revision).toBe(2);
+    expect(repaired.board?.job).toBeUndefined();
+    expect(JSON.stringify(repaired)).not.toMatch(/confluence:123|private/);
+    await expect(m.call('revision')).rejects.toThrow(/unavailable/);
+    vi.mocked(m.host.pageVersion).mockClear();
+    const again = await m.call('open');
+    await m.save(again.board!.draft, 2);
+    expect(m.host.pageVersion).not.toHaveBeenCalled();
+  });
+  it('does not fetch or disclose inactive links', async () => {
+    const m = mock(),
+      d = starter(user);
+    for (const [i, c] of d.clauses.entries()) {
+      c.source = { sourceDocumentId: 'confluence:123', sourceRevision: '1' };
+      c.state = i ? 'superseded' : 'rejected';
+    }
+    m.host.pageVersion = vi.fn(async () => {
+      throw new Error('unexpected read');
+    });
+    await m.save(d);
+    expect((await m.call('open')).board?.draft.clauses).toEqual([]);
+    expect(m.host.pageVersion).not.toHaveBeenCalled();
+  });
+  it('checks each page once before committing, polls without sources and rechecks on open', async () => {
+    const m = mock(),
+      d = starter(user);
+    for (const c of d.clauses) c.source = { sourceDocumentId: 'confluence:123', sourceRevision: '1' };
+    await m.save(d);
+    const read = vi.fn(async () => '1');
+    m.host.pageVersion = read;
+    const commit = vi.spyOn(m.repository, 'commit');
+    expect((await m.save(d, 1)).board!.draft.plan.revision).toBe(2);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read.mock.invocationCallOrder[0]).toBeLessThan(commit.mock.invocationCallOrder[0]!);
+    await m.call('run', { expected: 2 });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(await m.call('status')).toEqual({ revision: 2, status: 'queued' });
+    expect(read).toHaveBeenCalledTimes(2);
+    read.mockRejectedValue(new Error('temporary outage'));
+    await expect(m.call('open')).rejects.toThrow(/temporary outage/);
+    await expect(m.save(d, 2)).rejects.toThrow(/temporary outage/);
+    expect(commit).toHaveBeenCalledTimes(1);
   });
 });

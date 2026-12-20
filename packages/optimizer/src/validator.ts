@@ -160,6 +160,7 @@ function checkOpeningAccess(
 
 function checkEnvelopeClause(
   clause: ClauseVersion,
+  obj: ExhibitionObject,
   displayCase: DisplayCase,
   caseEvidence: CaseEvidence | undefined,
   simulation: SimulationResult | null,
@@ -200,23 +201,40 @@ function checkEnvelopeClause(
     if (simulation && (clause.metric === 'lux_hours' || clause.metric === 'illuminance_lux')) {
       const dose = simulation.objects[clause.objectId]?.luxHours;
       const readings = simCase.illuminanceLux;
-      if (dose == null || transmission === undefined || !readings?.length) {
-        return {
-          status: 'needs_evidence_indeterminate',
-          reasons: ['Missing object light transmission or lighting coverage for ' + clause.objectId],
-          evidenceVersions: [caseEvidence.revisionId],
-        };
-      }
-      let min = dose,
-        max = dose;
+      const span = overlap(obj.displayInterval, clause.effectiveDates)!;
+      const period = simulation.lightWindows?.find(
+        (p) => p.objectId === obj.objectId && p.from === span.from && p.to === span.to,
+      );
+      const full =
+        span.from === Date.parse(obj.displayInterval.start) &&
+        span.to === Date.parse(obj.displayInterval.end);
+      const missing = () => ({
+        status: 'needs_evidence_indeterminate' as const,
+        reasons: ['Missing object light transmission or lighting coverage for ' + clause.objectId],
+        evidenceVersions: [caseEvidence.revisionId],
+      });
+      if (
+        dose == null ||
+        transmission === undefined ||
+        !readings?.length ||
+        readings.length !== simulation.timestampsS.length
+      )
+        return missing();
+      let min = full ? dose : (period?.luxHours ?? NaN),
+        max = min;
       if (clause.metric === 'illuminance_lux') {
-        min = Infinity;
-        max = -Infinity;
-        for (const sample of readings) {
-          min = Math.min(min, sample * transmission);
-          max = Math.max(max, sample * transmission);
+        min = period?.min ?? Infinity;
+        max = period?.max ?? -Infinity;
+        const start = Date.parse(simulation.coverage.startUtc!);
+        for (let i = 0; i < readings.length; i++) {
+          const at = start + simulation.timestampsS[i]! * 1000;
+          if (at < span.from || at >= span.to) continue;
+          const lux = readings[i]! * transmission;
+          min = Math.min(min, lux);
+          max = Math.max(max, lux);
         }
       }
+      if (!Number.isFinite(min) || !Number.isFinite(max)) return missing();
       const fits = min >= clause.bounds.min && max <= clause.bounds.max;
       return {
         status: fits ? 'meets_checked_conditions' : 'conflicts_with_checked_conditions',
@@ -281,14 +299,12 @@ export function validate(
 }
 
 /** Internal to a single assessment job. The public validate API always builds its own index. */
-export function validateIndexed(
+export function checkIndexed(
   simulation: SimulationResult | null,
   clauses: ClauseVersion[],
   layout: RoomLayout,
-  evidence: CaseEvidence[],
-  revision: number,
   resolve: EvidenceIndex,
-): ValidationReport {
+) {
   const activeClauses = clauses.filter((c) => c.state !== 'superseded' && c.state !== 'rejected');
   const caseById = new Map(layout.cases.map((c) => [c.caseId, c]));
   const objectById = new Map(layout.objects.map((o) => [o.objectId, o]));
@@ -461,6 +477,7 @@ export function validateIndexed(
         ? checkOpeningAccess(clause, obj, displayCase, matchingEvidence, orientations)
         : checkEnvelopeClause(
             clause,
+            obj,
             displayCase,
             matchingEvidence,
             usable,
@@ -552,6 +569,23 @@ export function validateIndexed(
     overallStatus = 'needs_evidence_indeterminate';
   }
 
+  return { overallStatus, findings, unknowns, activeClauses, usable };
+}
+
+export function validateIndexed(
+  simulation: SimulationResult | null,
+  clauses: ClauseVersion[],
+  layout: RoomLayout,
+  evidence: CaseEvidence[],
+  revision: number,
+  resolve: EvidenceIndex,
+): ValidationReport {
+  const { overallStatus, findings, unknowns, activeClauses, usable } = checkIndexed(
+    simulation,
+    clauses,
+    layout,
+    resolve,
+  );
   const validationHash = computeCanonicalHash({
     validatorVersion: VALIDATOR_VERSION,
     simulationHash: simulation?.inputHash ?? null,

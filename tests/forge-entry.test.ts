@@ -2,13 +2,15 @@ import { expect, it, vi, beforeEach } from 'vitest';
 import { starter, localAccess } from '@casefit/studio';
 import { handler, runChecks } from '../app/forge/src/index.js';
 
-const { jira, storage, events } = vi.hoisted(() => ({
+const { jira, storage, events, page, release } = vi.hoisted(() => ({
+  page: vi.fn(),
+  release: vi.fn(),
   jira: vi.fn(),
   storage: new Map<string, unknown>(),
   events: vi.fn(),
 }));
 vi.mock('@forge/api', () => ({
-  asUser: () => ({ requestJira: jira }),
+  asUser: () => ({ requestJira: jira, requestConfluence: page }),
   route: (texts: TemplateStringsArray, ...values: string[]) => String.raw(texts, ...values),
 }));
 vi.mock('@forge/events', () => ({
@@ -23,7 +25,7 @@ vi.mock('@forge/kvs', () => ({
       if (options?.keyPolicy === 'FAIL_IF_EXISTS' && storage.has(k)) throw Error('busy');
       storage.set(k, structuredClone(value));
     },
-    delete: async (k: string) => storage.delete(k),
+    delete: release,
     transact: () => ({
       set(k: string, v: unknown) {
         storage.set(k, structuredClone(v));
@@ -52,6 +54,8 @@ beforeEach(() => {
   jira.mockReset();
   events.mockReset();
   storage.clear();
+  page.mockReset();
+  release.mockReset().mockImplementation(async (k: string) => storage.delete(k));
   jira.mockImplementation(async (path: string, options?: { method: string }) => {
     if (path.startsWith('/rest/api/3/mypermissions?issueId=135&'))
       return response({
@@ -67,6 +71,32 @@ beforeEach(() => {
       return response({ id: '900' });
     throw Error('unexpected API call');
   });
+});
+it('acknowledges the committed revision even when lease cleanup fails', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    release.mockRejectedValueOnce(new Error('unavailable'));
+    const saved = await request('save', { draft: starter(localAccess), expected: 0 });
+    expect(saved.data.board.draft.plan.revision).toBe(1);
+    expect((await request('open')).data.board.draft.plan.revision).toBe(1);
+    expect(warn).toHaveBeenCalledOnce();
+  } finally {
+    warn.mockRestore();
+  }
+});
+it('offers repair only for missing or forbidden pages, never a transient Confluence failure', async () => {
+  const draft = starter(localAccess);
+  draft.clauses[0]!.source = { sourceDocumentId: 'confluence:123', sourceRevision: '1' };
+  page.mockResolvedValueOnce(response({ version: { number: 1 } }));
+  expect((await request('save', { draft, expected: 0 })).data.board.draft.plan.revision).toBe(1);
+  page.mockResolvedValueOnce({ ok: false, status: 503 });
+  expect((await request('open')).error).toMatch(/unavailable/);
+  for (const status of [403, 404]) {
+    page.mockResolvedValueOnce({ ok: false, status });
+    const result = await request('open');
+    expect(result.data.recovery).toEqual({ revision: 1, positions: [0] });
+    expect(result.data.board).toBeUndefined();
+  }
 });
 it('uses the resolver principal, validates the project, and pins panel actions to the contextual issue', async () => {
   const opened = await request('open');

@@ -25,6 +25,38 @@ const Options = z.object({
   timeoutMs: z.number().positive().max(60000).optional(),
 });
 export type SimulationOptions = z.input<typeof Options>;
+// Absolute UTC milliseconds, with an exclusive end. These are reporting
+// windows only, so they must not change solver steps or thermal results.
+type LightWindow = { objectId: string; from: number; to: number };
+type LightPeriod = {
+  window: LightWindow;
+  from: number;
+  to: number;
+  cell: number;
+  transmission: number;
+  min: number;
+  max: number;
+  luxHours: number;
+};
+
+// Clip accepted integration steps, including schedule changes between samples.
+// Solar quadrature has a distinct incident level for each half of the step.
+function integrateLight(
+  periods: LightPeriod[],
+  from: number,
+  to: number,
+  incident: ArrayLike<number | null>,
+) {
+  for (const p of periods) {
+    if (from >= p.to || to <= p.from) continue;
+    const atCase = incident[p.cell];
+    if (atCase == null) continue;
+    const lux = atCase * p.transmission;
+    p.min = Math.min(p.min, lux);
+    p.max = Math.max(p.max, lux);
+    p.luxHours += (lux * (Math.min(to, p.to) - Math.max(from, p.from))) / 3600;
+  }
+}
 
 function simulationHash(model: PhysicsModel, scenario: PhysicalScenario, options: SimulationOptions) {
   return computeCanonicalHash({
@@ -49,6 +81,7 @@ function runSimulation(
   scenario: PhysicalScenario,
   options: SimulationOptions,
   reportCells: boolean,
+  windows?: LightWindow[],
 ) {
   const started = nowMs();
   requireCompiled(model);
@@ -81,6 +114,7 @@ function runSimulation(
     N +
     links +
     m.objects.length +
+    (windows?.length ?? 0) +
     m.equipment.length +
     m.sources.length +
     m.vents.length +
@@ -98,6 +132,31 @@ function runSimulation(
     const to = (Date.parse(obj.displayInterval.end) - start) / 1000;
     const covered = !!(s.startUtc || s.weather.length) && from >= 0 && to <= end;
     return { objectId: obj.objectId, cell, from, to, covered, transmission, exposure: 0 };
+  });
+  const illuminated = receivers.filter((r) => r.transmission !== undefined && r.cell >= 0);
+  const periods = windows?.flatMap((window) => {
+    const receiver = receivers.find((r) => r.objectId === window.objectId);
+    const from = (window.from - start) / 1000,
+      to = (window.to - start) / 1000;
+    if (
+      !receiver?.covered ||
+      receiver.transmission === undefined ||
+      receiver.cell < 0 ||
+      !(receiver.from <= from && from < to && to <= receiver.to)
+    )
+      return [];
+    return [
+      {
+        window,
+        from,
+        to,
+        cell: receiver.cell,
+        transmission: receiver.transmission,
+        min: Infinity,
+        max: -Infinity,
+        luxHours: 0,
+      },
+    ];
   });
   const initial = new Map(s.initialCases.map((c) => [c.caseId, c]));
   if (
@@ -279,6 +338,12 @@ function runSimulation(
       lightingUpdates++;
       if (!Number.isFinite(light.power) || light.lux.some((v) => v !== null && !Number.isFinite(v)))
         throw new RangeError('Invalid lighting state');
+      // Without direct sun this level holds until the next event. Integrate
+      // once per event instead of revisiting every clause at each solver step.
+      if (periods && !movingSun && t < end) {
+        const until = changes[t === 0 ? 0 : eventIndex + 1]!;
+        integrateLight(periods, t, until, light.lux);
+      }
     }
     if (m.vents.length || m.openings.length) {
       if (changed) {
@@ -377,7 +442,7 @@ function runSimulation(
           const incident = movingSun ? (firstLux[i]! + secondLux[i]!) / 2 : (light.lux[i] ?? 0);
           if (a.luxHours !== null) a.luxHours += (incident * step) / 3600;
         }
-        for (const receiver of receivers) {
+        for (const receiver of illuminated) {
           const incident = light.lux[receiver.cell];
           if (receiver.transmission === undefined || incident == null) continue;
           const duration = Math.max(0, Math.min(t + step, receiver.to) - Math.max(t, receiver.from));
@@ -386,6 +451,10 @@ function runSimulation(
             ? firstLux[receiver.cell]! * first + secondLux[receiver.cell]! * (duration - first)
             : incident * duration;
           receiver.exposure += (dose * receiver.transmission) / 3600;
+        }
+        if (movingSun && periods) {
+          integrateLight(periods, t, t + step / 2, firstLux);
+          integrateLight(periods, t + step / 2, t + step, secondLux);
         }
         if (!Number.isFinite(next[energy])) throw new RangeError('Invalid power integration');
         const previous = y;
@@ -432,6 +501,10 @@ function runSimulation(
     mode,
     units: { temperature: 'K', humidityRatio: 'kg/kg', relativeHumidity: 'fraction', time: 's' } as const,
     timestampsS: samples === steps ? timestampsS : timestampsS.slice(0, samples),
+    ...(periods &&
+      status === 'completed' && {
+        lightWindows: periods.map(({ window, min, max, luxHours }) => ({ ...window, min, max, luxHours })),
+      }),
     cases: Object.fromEntries(samples ? cases.map((a) => [a.caseId, a]) : []),
     cells: Object.fromEntries(samples ? cells.map((a) => [a.caseId, a]) : []),
     objects: Object.fromEntries(
@@ -500,9 +573,14 @@ function displayInputs(model: PhysicsModel, scenario: PhysicalScenario, timeoutM
   };
 }
 
-export function simulateDisplay(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+export function simulateDisplay(
+  model: PhysicsModel,
+  scenario: PhysicalScenario,
+  timeoutMs?: number,
+  windows?: LightWindow[],
+) {
   const { input, options } = displayInputs(model, scenario, timeoutMs);
-  return simulate(model, input, options);
+  return runSimulation(model, input, options, true, windows);
 }
 
 /**
@@ -516,10 +594,11 @@ export function createDisplayRunner() {
   const clone = (globalThis as unknown as { structuredClone?: <T>(x: T) => T }).structuredClone;
   let lastModel: PhysicsModel | undefined,
     thermalKey = '';
-  function run(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number) {
+  function run(model: PhysicsModel, scenario: PhysicalScenario, timeoutMs?: number, windows?: LightWindow[]) {
     const { input, options } = displayInputs(model, scenario, timeoutMs);
     const eligible =
       clone &&
+      !windows?.length &&
       !model.env.objectLight?.length &&
       options.steps * (model.cells.length + model.cases.length + model.linings.length) <= 150000;
     let key = '';
@@ -554,7 +633,7 @@ export function createDisplayRunner() {
       }
     }
     stats.simulations++;
-    const result = simulate(model, input, options);
+    const result = runSimulation(model, input, options, true, windows);
     if (eligible && result.status === 'completed' && cache.size < 4) cache.set(key, clone(result));
     return result;
   }
