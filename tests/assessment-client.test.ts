@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { assess, localAccess, starter, saveRevision, type Workspace, type Board } from '@casefit/studio';
-import { needsPreview, pollChecks } from '../app/ui/src/assessment.js';
+import { draftChanged, needsPreview, pollChecks } from '../app/ui/src/assessment.js';
 import { request } from '../app/ui/src/client.js';
 
 vi.mock('../app/ui/src/checks.worker.ts?worker', () => ({
@@ -16,6 +16,37 @@ function sample(): Board {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+it('recognizes the saved draft across reordered Forge responses without losing real edits', () => {
+  const { draft } = sample();
+  const stored = JSON.parse(
+    JSON.stringify(draft, (_, v) =>
+      v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).reverse()) : v,
+    ),
+  );
+  expect(draftChanged(undefined, draft)).toBe(true);
+  expect(draftChanged(draft, draft)).toBe(false);
+  expect(draftChanged(stored, draft)).toBe(false);
+  const edited = structuredClone(draft);
+  edited.plan.layout.venueName += ' edited while running';
+  expect(draftChanged(stored, edited)).toBe(true);
+  edited.plan.layout.venueName = draft.plan.layout.venueName;
+  expect(draftChanged(stored, edited)).toBe(false);
+  edited.plan.layout.cases.reverse();
+  expect(draftChanged(stored, edited)).toBe(true);
+  stored.plan.revision++;
+  expect(draftChanged(stored, draft)).toBe(true);
+});
+it('detects added and removed optional inputs and ignores undefined bridge fields', () => {
+  const { draft } = sample();
+  const edited = structuredClone(draft);
+  delete edited.plan.layout.environment;
+  expect(draftChanged(draft, edited)).toBe(true);
+  expect(draftChanged(edited, draft)).toBe(true);
+  const omitted = structuredClone(edited);
+  edited.plan.layout.environment = undefined;
+  expect(draftChanged(omitted, edited)).toBe(false);
+  expect(draftChanged(edited, omitted)).toBe(false);
 });
 it('suppresses assessment workers on unused screens and reuses a current saved result', () => {
   const board = sample();

@@ -1,4 +1,28 @@
-import type { Workspace } from '@casefit/studio';
+import type { Draft, Workspace } from '@casefit/studio';
+
+// Forge can reorder object keys. Compare the draft's JSON values directly so that
+// editing a single field doesn't serialize and sort the whole plan on every keypress.
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!sameValue(a[i], b[i])) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  // Optional fields set to undefined are omitted when sent through the bridge.
+  for (const key of Object.keys(left)) if (!sameValue(left[key], right[key])) return false;
+  for (const key of Object.keys(right))
+    if (right[key] !== undefined && !Object.hasOwn(left, key)) return false;
+  return true;
+}
+
+export function draftChanged(saved: Draft | undefined, draft: Draft) {
+  return !sameValue(saved, draft);
+}
 
 export function needsPreview(
   screen: 'desk' | 'collections' | 'studio',

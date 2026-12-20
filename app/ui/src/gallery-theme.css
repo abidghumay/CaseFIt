@@ -176,11 +176,14 @@
   accent-color: #91512a;
 }
 .studio.welcome {
-  background:
-    linear-gradient(90deg, #110d09bb, #110d0922),
-    url('/museum/rotunda.png') center/cover;
+  background: #332418;
   justify-items: start;
   padding: clamp(16px, 6vw, 100px);
+}
+.studio.welcome.ready {
+  background:
+    linear-gradient(90deg, #110d09bb, #110d0922),
+    #332418 url('/museum/welcome.webp') center/cover;
 }
 .studio.welcome .sheet {
   width: min(460px, 100%);

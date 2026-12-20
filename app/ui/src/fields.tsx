@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CheckCircle2, CircleAlert, TriangleAlert } from 'lucide-react';
+import { Landmark, CheckCircle2, CircleAlert, TriangleAlert } from 'lucide-react';
 import type { CheckStatus, ClauseMetric } from '@casefit/contracts';
 import type { Draft } from '@casefit/studio';
 export type Change = (mutate: (draft: Draft) => void) => void;
@@ -131,6 +131,16 @@ export function ErrorLine({ message }: { message: string }) {
     <div role="alert" className="error">
       <CircleAlert size={16} />
       {message}
+    </div>
+  );
+}
+
+export const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete the request.');
+export function Brand() {
+  return (
+    <div className="brand">
+      <Landmark aria-hidden />
+      CaseFit
     </div>
   );
 }
