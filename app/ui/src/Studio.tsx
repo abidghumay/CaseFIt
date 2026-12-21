@@ -351,7 +351,7 @@ export function Studio({
         )}
         <fieldset className="body" disabled={busy}>
           {tab === 'Designer' && (
-            <Designer {...{ draft, change, go, initialCase }} report={result?.validation} />
+            <Designer canEdit={access.edit} {...{ draft, change, go, initialCase }} report={result?.validation} />
           )}
           {tab === 'Requirements' && <Requirements {...{ draft, change, workspace }} />}
           {tab === 'Environment' && <EnvironmentView {...{ draft, change }} />}

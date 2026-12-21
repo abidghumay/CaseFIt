@@ -165,29 +165,77 @@ it('isolates the manuscript humidity conflict and rechecks Case C', () => {
   const draft = parchmentStarter(editor);
   const saved = saveRevision(undefined, draft, 0, editor, 'now').draft;
   const report = assess(saved);
-  expect(report.validation.findings.map(f => [f.metric, f.status])).toEqual(expect.arrayContaining([
-    ['relative_humidity', 'conflicts_with_checked_conditions'],
-    ['clear_opening', 'meets_checked_conditions'],
-  ]));
+  expect(report.validation.findings.map((f) => [f.metric, f.status])).toEqual(
+    expect.arrayContaining([
+      ['relative_humidity', 'conflicts_with_checked_conditions'],
+      ['clear_opening', 'meets_checked_conditions'],
+    ]),
+  );
   const obj = saved.plan.layout.objects[0]!;
   expect(report.optimization.candidates[0]?.assignments[obj.objectId]).toBe('case-c');
   obj.assignedCaseId = 'case-c';
   expect(assess(saved).validation.overallStatus).toBe('meets_checked_conditions');
-  saved.clauses.find(c => c.metric === 'relative_humidity')!.bounds.max = 0.51;
+  saved.clauses.find((c) => c.metric === 'relative_humidity')!.bounds.max = 0.51;
   expect(assess(saved).validation.overallStatus).toBe('conflicts_with_checked_conditions');
-  draft.evidence.find(e => e.caseId === 'case-b' && e.range)!.range!.max = 0.52;
+  draft.evidence.find((e) => e.caseId === 'case-b' && e.range)!.range!.max = 0.52;
   expect(() => saveRevision(undefined, draft, 0, editor, 'now')).toThrow(/verifiers/);
 });
 
 it('models a delayed excursion in B and stable conditions in C from equal starting RH', () => {
   const d = parchmentStarter(localAccess);
-  const r = simulate(compile(d.plan.layout), d.scenarios[0]!, {mode: 'interactive_preview', steps: 289});
+  const r = simulate(compile(d.plan.layout), d.scenarios[0]!, { mode: 'interactive_preview', steps: 289 });
   expect(r.status).toBe('completed');
   const b = r.cases['case-b']!.rhFraction;
   const c = r.cases['case-c']!.rhFraction;
   expect(b[0]).toBeCloseTo(0.52);
   expect(c[0]).toBeCloseTo(0.52);
-  expect(b.findIndex(v => v > 0.55)).toBeGreaterThan(192);
+  expect(b.findIndex((v) => v > 0.55)).toBeGreaterThan(192);
   expect(b[288]).toBeGreaterThan(0.55);
   expect(Math.max(...c)).toBeLessThan(0.53);
+});
+
+it('enforces the six general display limits and keeps the synthetic opening requirement separate', () => {
+  const d = parchmentStarter(localAccess);
+  expect(d.clauses.map((c) => [c.metric, c.bounds.min, c.bounds.max])).toEqual([
+    ['relative_humidity', 0.45, 0.55],
+    ['clear_opening', 0.7, Number.MAX_SAFE_INTEGER],
+    ['temperature', 291.15, 294.15],
+    ['temperature_change_24h', 0, 2],
+    ['rh_change_24h', 0, 0.05],
+    ['illuminance_lux', 0, 50],
+    ['uv_per_lumen', 0, 0],
+  ]);
+  const layout = d.plan.layout;
+  layout.objects[0]!.assignedCaseId = 'case-c';
+  const report = () => assessLayout(layout, d.clauses, d.evidence, d.scenarios);
+  const status = (metric: string) => report().findings.find((f) => f.metric === metric)!.status;
+  expect(report().overallStatus).toBe('meets_checked_conditions');
+  const uv = d.evidence.find((e) => e.caseId === 'case-c' && e.metric === 'uv_per_lumen')!;
+  uv.range!.max = 0.1;
+  expect(status('uv_per_lumen')).toBe('conflicts_with_checked_conditions');
+  uv.range!.max = 0;
+  uv.uncertainty = 0.01;
+  expect(status('uv_per_lumen')).toBe('conflicts_with_checked_conditions');
+  d.evidence = d.evidence.filter((e) => e !== uv);
+  expect(status('uv_per_lumen')).toBe('needs_evidence_indeterminate');
+  layout.environment.lights.find((l) => l.id === 'lamp-case-c')!.intensityCd = 500;
+  expect(status('illuminance_lux')).toBe('conflicts_with_checked_conditions');
+  layout.environment.objectLight = [];
+  expect(status('illuminance_lux')).toBe('needs_evidence_indeterminate');
+});
+it('detects rapid climate changes separately from absolute bounds', () => {
+  const d = parchmentStarter(localAccess);
+  const layout = d.plan.layout;
+  layout.objects[0]!.assignedCaseId = 'case-c';
+  const initial = d.scenarios[0]!.initialCases.find((c) => c.caseId === 'case-c')!;
+  initial.tempK = 291.25;
+  layout.zones[0]!.baselineTempK = 294.05;
+  const results = assessLayout(layout, d.clauses, d.evidence, d.scenarios);
+  expect(results.findings.find((f) => f.metric === 'temperature')!.status).toBe('meets_checked_conditions');
+  expect(results.findings.find((f) => f.metric === 'temperature_change_24h')!.status).toBe(
+    'conflicts_with_checked_conditions',
+  );
+  expect(results.findings.find((f) => f.metric === 'rh_change_24h')!.status).toBe(
+    'conflicts_with_checked_conditions',
+  );
 });

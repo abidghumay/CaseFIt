@@ -32,6 +32,9 @@ import {
   type Trial,
 } from '@casefit/optimizer';
 
+import { libraryProposals } from './britishLibrary.js';
+export * from './britishLibrary.js';
+
 export type Plan = PlanRevision & { layout: PlanRevision['layout'] & { environment: Environment } };
 export type Draft = {
   plan: Plan;
@@ -150,13 +153,38 @@ export function parchmentStarter(access: Access): Draft {
     clause.source.sourceDocumentId = 'LOAN-MS-0042';
     if (clause.metric === 'clear_opening') clause.bounds.min = 0.7;
   }
+  // The synthetic loan uses the general profile. Retain the original access
+  // clause and its source, which are specific to the mounted manuscript.
+  const opening = draft.clauses.find((c) => c.metric === 'clear_opening')!;
+  let sequence = 0;
+  const limits = libraryProposals(manuscript, [], () => 'ms-display-' + ++sequence);
+  for (const limit of limits) {
+    limit.state = 'verified';
+    limit.verifier = 'registrar.demo';
+  }
+  draft.clauses = [limits[0]!, opening, ...limits.slice(1)];
+  layout.environment.objectLight = [{ objectId: manuscript.objectId, transmission: 0.85 }];
+  layout.environment.lights = layout.environment.placements.map((p) => ({
+    zoneId: layout.zones[0]!.zoneId,
+    id: 'lamp-' + p.caseId,
+    xM: p.xM,
+    yM: p.yM,
+    heightM: 3.5,
+    intensityCd: 90,
+    powerW: 4,
+    aimX: 0,
+    aimY: 0,
+    aimZ: -1,
+  }));
   // Same initial meter reading, different leakage and moisture buffering.
   const T = 293.15;
   layout.zones[0]!.baselineHumidityRatio = humidityRatioFromTRH(T, 0.68);
   const scenario = draft.scenarios[0]!;
   scenario.scenarioId = 'Humid gallery';
   scenario.initialCases = layout.cases.map(({ caseId }) => ({
-    caseId, tempK: T, humidityRatio: humidityRatioFromTRH(T, 0.52),
+    caseId,
+    tempK: T,
+    humidityRatio: humidityRatioFromTRH(T, 0.52),
   }));
   for (const item of layout.cases) {
     if (item.caseId === 'case-b') Object.assign(item, { leakageAch: 0.035, sorbentBufferFactor: 9 });
@@ -165,11 +193,37 @@ export function parchmentStarter(access: Access): Draft {
   layout.environment.assumptions = [
     'Synthetic exercise with constant room conditions and idealized moisture buffering.',
     'Initial case readings are scenario inputs. No live sensor or calibrated forecast.',
+    'Synthetic lamps and 85% transmission. UV comes from fictional case records only.',
+    'British Library general display limits for training. Confirm object-specific terms and manual approvals separately.',
   ];
   // Fictional case evidence, independent of the simulated baseline.
-  const record = draft.evidence.find(e => e.caseId === 'case-b' && e.metric === 'relative_humidity')!;
+  const record = draft.evidence.find((e) => e.caseId === 'case-b' && e.metric === 'relative_humidity')!;
   record.range = { min: 0.5, max: 0.68 };
   record.revisionId = 'rh-ms-b-r1';
+  for (const item of layout.cases) {
+    for (const [metric, min, max] of [
+      ['temperature', 292.15, 293.65],
+      ['temperature_change_24h', 0, 1.5],
+      ['rh_change_24h', 0, 0.03],
+      ['illuminance_lux', 0, 45],
+      ['uv_per_lumen', 0, 0],
+    ] as const) {
+      const id = 'sample-' + item.caseId + '-' + metric;
+      draft.evidence.push({
+        evidenceId: id,
+        caseId: item.caseId,
+        version: 1,
+        metric,
+        kind: 'accepted_envelope',
+        range: { min, max },
+        units: canonicalUnits[metric],
+        timeCoverage: { ...draft.plan.interval },
+        configurationId: item.configurationId,
+        revisionId: id + '-r1',
+      });
+      item.evidenceIds.push(id);
+    }
+  }
   return draft;
 }
 
@@ -237,7 +291,9 @@ export function parseDraft(value: unknown, access: Access): Draft {
       'Missing object for requirement.',
     );
     requireInput(c.units === canonicalUnits[c.metric], 'Invalid requirement units.');
-    if (c.metric === 'relative_humidity')
+    if (c.metric === 'temperature_change_24h' || c.metric === 'rh_change_24h' || c.metric === 'uv_per_lumen')
+      requireInput(c.bounds.min === 0, 'Changes and UV limits must start at zero.');
+    if (c.metric === 'relative_humidity' || c.metric === 'rh_change_24h')
       requireInput(c.bounds.min >= 0 && c.bounds.max <= 1, 'Relative humidity must be 0–100%.');
     if (c.source.sourceDocumentId.startsWith('confluence:'))
       requireInput(/^confluence:\d+$/.test(c.source.sourceDocumentId), 'Invalid Confluence page ID.');
@@ -251,7 +307,9 @@ export function parseDraft(value: unknown, access: Access): Draft {
       e.applicableObjectIds?.every((id) => objects.some((o) => o.objectId === id)) ?? true,
       'Evidence refers to a missing object.',
     );
-    if (e.metric === 'relative_humidity' && e.range)
+    if (e.range && ['temperature_change_24h', 'rh_change_24h', 'uv_per_lumen'].includes(e.metric))
+      requireInput(e.range.min >= 0, 'Changes and UV readings cannot be negative.');
+    if ((e.metric === 'relative_humidity' || e.metric === 'rh_change_24h') && e.range)
       requireInput(e.range.min >= 0 && e.range.max <= 1, 'Relative humidity must be 0–100%.');
   }
   for (const c of cases)
@@ -309,7 +367,7 @@ export function saveRevision(
   const { plan, clauses, evidence } = draft;
   plan.revision = expected + 1;
   if (expected) plan.parentRevision = expected;
-  const example = plan.layout.objects.some(o => o.objectId === 'obj-parchment')
+  const example = plan.layout.objects.some((o) => o.objectId === 'obj-parchment')
     ? parchmentStarter(user)
     : starter(user);
   const matches = (a: unknown, b: unknown) => canonicalStringify(a) === canonicalStringify(b);

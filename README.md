@@ -8,6 +8,8 @@ From the repository root, run `npm ci` and `npm run dev`. Open the Vite URL for 
 
 Start at the [Curator’s Desk](docs/MUSEUM.md). Select a case in the 3D gallery, compare its measurements and preview a suggested move before applying it to the working draft. **Explore Collections** opens the original Torchlit Hall. Use `/#studio` for the designer or `/#physics` for the standalone physics lab.
 
+[Import a floor plan and check the Royal Manuscript](docs/FLOOR_PLANS.md) with the British Library display profile. The local example is available at `/#parchment`.
+
 The designer shares one plan with requirements, environmental previews, full checks, alternative designs and human review. Local practice decisions stay in this browser. The hosted UI uses the Forge bridge and requires a registered app and an existing Jira task.
 
 ![The East Gallery at the Curator’s Desk](docs/curator-desk.png)

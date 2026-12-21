@@ -1,0 +1,164 @@
+.studio dialog.drawing-import {
+  width: min(900px, 94vw);
+  max-height: 91vh;
+  overflow: auto;
+  color: #20382e;
+}
+.drawing-import .drawing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(245px, 1fr);
+  gap: 20px;
+}
+.drawing-map {
+  width: 100%;
+  height: clamp(170px, 34vh, 355px);
+  border: 1px solid #ced8ce;
+  border-radius: 10px;
+  background: #f3f7f4;
+  cursor: crosshair;
+}
+.studio .drawing-file {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  flex-direction: row;
+  background: #156452;
+  border-radius: 8px;
+  padding: 10px 16px;
+  color: white;
+  margin: 0;
+  gap: 8px;
+}
+.studio .drawing-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.studio .drawing-file:focus-within {
+  outline: 3px solid #92c5b8;
+}
+.drawing-list {
+  max-height: 175px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.studio .drawing-list label,
+.studio .drawing-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: #263934;
+  margin: 0;
+  padding: 8px 0;
+}
+.studio .drawing-list label {
+  border-top: 1px solid #dde4df;
+  overflow-wrap: anywhere;
+}
+.studio .drawing-import input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: #156452;
+}
+.studio .drawing-list small {
+  display: block;
+  margin: 3px 0 0;
+}
+.studio .drawing-import .error {
+  margin: 10px 0;
+}
+.studio .loan-guide {
+  background: #f1f6f2;
+  padding: 13px;
+  margin: 14px 0;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+.studio .loan-guide summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.studio .loan-guide li {
+  margin-bottom: 8px;
+}
+.studio .loan-guide a {
+  color: #126453;
+}
+.studio .stage .import-launch {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  z-index: 3;
+}
+@media (max-width: 720px) {
+  .drawing-import .drawing-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.studio .loan-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.studio .loan-limits div {
+  background: #f5ecdd;
+  border: 1px solid #e7d8c5;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.studio .loan-limits span {
+  display: block;
+  color: #795635;
+  font-size: 12px;
+}
+.studio .loan-limits strong {
+  display: block;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.studio .drawing-file {
+  background: #66351a;
+}
+.studio .drawing-list input[type='checkbox'],
+.studio .drawing-check input[type='checkbox'] {
+  accent-color: #126453;
+}
+@media (max-width: 920px) {
+  .studio .stage .import-launch {
+    left: 10px;
+    bottom: 76px;
+  }
+}
+.studio .room-readings {
+  margin-top: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+}
+.studio .room-readings strong {
+  font-size: 16px;
+}
+.studio .object-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px;
+  background: #f5ecdd;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.studio .object-reading strong {
+  color: #673b1e;
+  font-size: 18px;
+}
+.studio .object-reading span:first-child {
+  flex-basis: 100%;
+  font-weight: 600;
+}

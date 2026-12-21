@@ -17,3 +17,4 @@ export * from './inputs.js';
 export * from './cfd.js';
 export * from './gallery.js';
 export * from './robustness.js';
+export { sampledDayRange } from './metrics.js';

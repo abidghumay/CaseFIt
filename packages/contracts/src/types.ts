@@ -126,6 +126,9 @@ export type ClauseMetric =
   | 'temperature'
   | 'illuminance_lux'
   | 'lux_hours'
+  | 'temperature_change_24h'
+  | 'rh_change_24h'
+  | 'uv_per_lumen'
   | 'clear_opening';
 
 export type ClauseState = 'proposed' | 'verified' | 'rejected' | 'superseded';

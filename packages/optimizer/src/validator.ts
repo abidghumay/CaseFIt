@@ -15,7 +15,7 @@ import {
   type ValidationReport,
 } from '@casefit/contracts';
 import { indexEvidence, overlap, peakLoad, type EvidenceIndex } from './coverage.js';
-import type { SimulationResult } from '@casefit/physics';
+import { sampledDayRange, type SimulationResult } from '@casefit/physics';
 
 export interface TimeSlice {
   startMs: number;
@@ -158,6 +158,44 @@ function checkOpeningAccess(
   };
 }
 
+// Compare all sample pairs up to 24 hours apart, inclusive. Restrict
+// the window to the object's active clause, including any partial day.
+export function dailySwing(times: ArrayLike<number>, values: ArrayLike<number>, from: number, to: number) {
+  if (times.length !== values.length || !Number.isFinite(from) || !Number.isFinite(to)) return;
+  const dt = times[1]!;
+  if (!(dt > 0 && dt <= 3600) || from < 0 || to > times[times.length - 1]!) return;
+  let start = 0,
+    end = 0;
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i]!;
+    if (!Number.isFinite(t) || Math.abs(t - i * dt) > 1e-6) return;
+    if (t < from) start++;
+    if (t <= to) end++;
+    if (t >= from && t <= to && !Number.isFinite(values[i])) return;
+  }
+  if (end - start < 2) return;
+  return sampledDayRange(values, dt, start, end);
+}
+
+function describeRange(metric: ClauseMetric, range: NumericRange) {
+  const [scale, offset, unit] = (
+    {
+      relative_humidity: [100, 0, '% RH'],
+      temperature: [1, -273.15, ' °C'],
+      temperature_change_24h: [1, 0, ' °C in 24 h'],
+      rh_change_24h: [100, 0, ' percentage points in 24 h'],
+      illuminance_lux: [1, 0, ' lux'],
+      lux_hours: [1, 0, ' lux-hours'],
+      uv_per_lumen: [1, 0, ' µW/lm'],
+      clear_opening: [100, 0, ' cm'],
+    } as const
+  )[metric];
+  const value = (v: number) => Number((v * scale + offset).toFixed(6));
+  return (
+    (range.min === range.max ? String(value(range.min)) : value(range.min) + '–' + value(range.max)) + unit
+  );
+}
+
 function checkEnvelopeClause(
   clause: ClauseVersion,
   obj: ExhibitionObject,
@@ -182,7 +220,7 @@ function checkEnvelopeClause(
     return {
       status: 'conflicts_with_checked_conditions',
       reasons: [
-        `${displayCase.label} ${clause.metric} envelope (${caseEvidence.range.min}..${caseEvidence.range.max}) exceeds verified clause bounds (${clause.bounds.min}..${clause.bounds.max})`,
+        `${displayCase.label} evidence covers ${describeRange(clause.metric, { min: caseEvidence.range.min - uncertainty, max: caseEvidence.range.max + uncertainty })}. The requirement is ${describeRange(clause.metric, clause.bounds)}.`,
       ],
       evidenceVersions: [caseEvidence.revisionId],
     };
@@ -196,6 +234,41 @@ function checkEnvelopeClause(
         status: 'needs_evidence_indeterminate',
         reasons: [`Simulation flagged supersaturation risk in ${displayCase.label}`],
         evidenceVersions: [caseEvidence.revisionId],
+      };
+    }
+    if (simulation && (clause.metric === 'rh_change_24h' || clause.metric === 'temperature_change_24h')) {
+      const rh = clause.metric === 'rh_change_24h';
+      const start = Date.parse(simulation.coverage.startUtc!);
+      const span = overlap(obj.displayInterval, clause.effectiveDates)!;
+      const swing = dailySwing(
+        simulation.timestampsS,
+        rh ? simCase.rhFraction : simCase.tempK,
+        (span.from - start) / 1000,
+        (span.to - start) / 1000,
+      );
+      const evidenceVersions = [caseEvidence.revisionId];
+      if (swing === undefined)
+        return {
+          status: 'needs_evidence_indeterminate',
+          reasons: ['Incomplete 24-hour change readings for ' + displayCase.label],
+          evidenceVersions,
+        };
+      const fits = swing <= clause.bounds.max + 1e-10;
+      const describe = (v: number) =>
+        rh ? (100 * v).toFixed(2) + ' percentage points' : v.toFixed(2) + ' °C';
+      return {
+        status: fits ? 'meets_checked_conditions' : 'conflicts_with_checked_conditions',
+        reasons: [
+          displayCase.label +
+            ' · largest sampled ' +
+            (rh ? 'humidity' : 'temperature') +
+            ' change within 24 h was ' +
+            describe(swing) +
+            ' (limit ' +
+            describe(clause.bounds.max) +
+            ')',
+        ],
+        evidenceVersions,
       };
     }
     if (simulation && (clause.metric === 'lux_hours' || clause.metric === 'illuminance_lux')) {
@@ -241,13 +314,13 @@ function checkEnvelopeClause(
         reasons: [
           displayCase.label +
             ' predicted ' +
-            clause.metric +
-            ' ' +
+            (clause.metric === 'illuminance_lux' ? 'object illuminance of ' : 'exposure of ') +
             min.toFixed(2) +
             '–' +
             max.toFixed(2) +
-            (fits ? ' within' : ' outside') +
-            ' verified bounds',
+            (clause.metric === 'illuminance_lux' ? ' lux' : ' lux-hours') +
+            (fits ? ' within ' : ' outside ') +
+            describeRange(clause.metric, clause.bounds),
         ],
         evidenceVersions: [caseEvidence.revisionId],
       };
@@ -262,7 +335,7 @@ function checkEnvelopeClause(
       return {
         status: 'conflicts_with_checked_conditions',
         reasons: [
-          `Simulated ${clause.metric} in ${displayCase.label} (${simRange.min.toFixed(3)}..${simRange.max.toFixed(3)}) exceeds clause bounds (${clause.bounds.min}..${clause.bounds.max})`,
+          `Simulated ${clause.metric} in ${displayCase.label} reached ${describeRange(clause.metric, simRange)}. The requirement is ${describeRange(clause.metric, clause.bounds)}.`,
         ],
         evidenceVersions: [caseEvidence.revisionId],
       };
@@ -271,7 +344,11 @@ function checkEnvelopeClause(
 
   return {
     status: 'meets_checked_conditions',
-    reasons: [`${displayCase.label} ${clause.metric} envelope fits verified bounds`],
+    reasons: [
+      clause.metric === 'uv_per_lumen'
+        ? displayCase.label + ' · UV fits the accepted evidence envelope. No UV simulation.'
+        : `${displayCase.label} evidence fits the required ${describeRange(clause.metric, clause.bounds)}.`,
+    ],
     evidenceVersions: [caseEvidence.revisionId],
   };
 }

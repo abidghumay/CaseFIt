@@ -37,7 +37,8 @@ export function HumidityTimeline({ draft, close }: { draft: Draft; close: () => 
     return { label: layout.cases[index]?.label, rh: data?.series[index]?.rh ?? [],
       color: i ? '#88dfca' : '#ffbc72' };
   });
-  const zone = layout.zones[0]!;
+  const zoneIds = new Set(layout.cases.filter(c=>c.caseId==='case-b'||c.caseId==='case-c').map(c=>c.zoneId));
+  const rooms = layout.zones.filter(z=>zoneIds.has(z.zoneId));
   function chart() {
     if (preview?.error) return <p>{preview.error}</p>;
     if (!data) return <p>Simulating case conditions…</p>;
@@ -52,9 +53,10 @@ export function HumidityTimeline({ draft, close }: { draft: Draft; close: () => 
     const y = (v: number) => 194 - (v - floor) * 172 / (top - floor);
     const outside = (v: number) => v > high + 1e-8 || v < low - 1e-8;
     const first = rows[0]!.rh.findIndex(outside);
-    const room = relativeHumidityFromTW(zone.baselineTempK, zone.baselineHumidityRatio, scenario.pressurePa);
+    const roomRH = rooms.map(zone => (rooms.length>1 ? zone.label+' ' : '') + (relativeHumidityFromTW(
+      zone.baselineTempK, zone.baselineHumidityRatio, scenario.pressurePa)*100).toFixed(1)+'%').join(' · ');
     return <>
-      <p>Loan range {+low.toFixed(2)}–{+high.toFixed(2)}% RH · {scenario.scenarioId} · Initial room RH {(room * 100).toFixed(1)}%</p>
+      <p>Loan range {+low.toFixed(2)}–{+high.toFixed(2)}% RH · {scenario.scenarioId} · Initial room RH {roomRH}</p>
       <div className="rh-readings">
         {rows.map(({ label, rh, color }, i) => (
           <div key={i} style={{ color }}>

@@ -1,13 +1,14 @@
 import { useRef, useState, type PointerEvent } from 'react';
+import { inside } from './drawing.js';
 import type { Point2D } from '@casefit/contracts';
 import { FileImage, Minus, Plus, Scan, PencilRuler, Undo2, X } from 'lucide-react';
 import { Num, round, uid, type Props } from './fields.js';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 type ImageRef = { url: string; w: number; h: number };
-async function imageFile(file: File): Promise<ImageRef> {
+export async function planCanvas(file: File) {
   if (file.size > 15000000) throw Error('Choose a file below 15 MB.');
   const canvas = document.createElement('canvas');
-  if (file.type === 'application/pdf') {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
     const pdf = await import('pdfjs-dist');
     pdf.GlobalWorkerOptions.workerSrc = workerUrl;
     const task = pdf.getDocument({ data: await file.arrayBuffer(), useWasm: false });
@@ -15,6 +16,7 @@ async function imageFile(file: File): Promise<ImageRef> {
     try {
       const page = await document.getPage(1);
       const base = page.getViewport({ scale: 1 });
+      if (!(base.width > 0 && base.height > 0)) throw Error('Invalid page dimensions.');
       const viewport = page.getViewport({ scale: 2000 / Math.max(base.width, base.height) });
       canvas.width = viewport.width;
       canvas.height = viewport.height;
@@ -30,6 +32,10 @@ async function imageFile(file: File): Promise<ImageRef> {
     canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
     img.close();
   }
+  return canvas;
+}
+async function imageFile(file: File): Promise<ImageRef> {
+  const canvas = await planCanvas(file);
   return { url: canvas.toDataURL(), w: 12, h: (12 * canvas.height) / canvas.width };
 }
 export function bounds(points: Point2D[]) {
@@ -58,7 +64,8 @@ export function PlanView({
   change,
   selected,
   select,
-}: { selected: string; select: (id: string) => void } & Props) {
+  startImport,
+}: { startImport?: () => void; selected: string; select: (id: string) => void } & Props) {
   const { zones, cases, environment: env } = draft.plan.layout;
   const svg = useRef<SVGSVGElement>(null);
   const [reference, setRef] = useState<ImageRef>();
@@ -122,12 +129,13 @@ export function PlanView({
         }}
         onPointerUp={() => {
           if (drag?.point)
-            change((d) =>
-              Object.assign(
-                d.plan.layout.environment.placements.find((p) => p.caseId === drag.caseId)!,
-                drag.point,
-              ),
-            );
+            change((d) => {
+              const layout = d.plan.layout;
+              const pose = layout.environment.placements.find((p) => p.caseId === drag.caseId)!;
+              Object.assign(pose, drag.point);
+              const zone = layout.zones.find((z) => inside(pose, z.polygonM));
+              if (zone) layout.cases.find((c) => c.caseId === drag.caseId)!.zoneId = zone.zoneId;
+            });
           setDrag(undefined);
         }}
         onPointerCancel={() => setDrag(undefined)}
@@ -226,6 +234,7 @@ export function PlanView({
       <div className="tools floating">
         {mode === 'select' ? (
           <>
+            {startImport && <button onClick={startImport}>Import floor plan</button>}
             <label className="tool" title="Trace a PNG, JPEG or the first page of a PDF">
               <FileImage />
               Trace

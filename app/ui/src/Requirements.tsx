@@ -2,8 +2,20 @@ import { useState } from 'react';
 import { Plus, Check, FileSearch, RefreshCw, Trash2 } from 'lucide-react';
 import { canonicalUnits, type ClauseMetric, type ClauseVersion, type CaseEvidence } from '@casefit/contracts';
 import { proposeClausesFromText } from '@casefit/intelligence';
-import type { Workspace } from '@casefit/studio';
-import { Num, Text, Dates, uid, units, names, internal, display, ErrorLine, type Props } from './fields.js';
+import { libraryProposals, librarySource, libraryUrl, type Workspace } from '@casefit/studio';
+import {
+  Num,
+  Text,
+  Dates,
+  uid,
+  units,
+  names,
+  round,
+  internal,
+  display,
+  ErrorLine,
+  type Props,
+} from './fields.js';
 import { hosted, source } from './client.js';
 
 const options = Object.entries(names).map(([k, v]) => (
@@ -53,6 +65,14 @@ export function Requirements({ draft, change, workspace }: { workspace: Workspac
   const [error, fail] = useState('');
   const c = cases.find((v) => v.caseId === caseId);
   const selected = objects.find((v) => v.objectId === object);
+  const profile = draft.clauses.filter(
+    (c) =>
+      c.objectId === object &&
+      c.source.sourceDocumentId === librarySource &&
+      c.state !== 'superseded' &&
+      c.state !== 'rejected',
+  );
+  const available = selected ? libraryProposals(selected, draft.clauses, () => '') : [];
   const mutate = (i: number, fn: (c: ClauseVersion) => void) =>
     change((d) => {
       const a = d.clauses[i]!;
@@ -80,13 +100,21 @@ export function Requirements({ draft, change, workspace }: { workspace: Workspac
               state: 'proposed',
               units: canonicalUnits[metric],
               bounds: {
-                min: 0,
+                min: metric === 'temperature' ? 291.15 : 0,
                 max:
-                  metric === 'clear_opening'
-                    ? Number.MAX_SAFE_INTEGER
-                    : metric === 'relative_humidity'
-                      ? 1
-                      : 100,
+                  metric === 'temperature'
+                    ? 294.15
+                    : metric === 'uv_per_lumen'
+                      ? 0
+                      : metric === 'rh_change_24h'
+                        ? 0.05
+                        : metric === 'temperature_change_24h'
+                          ? 2
+                          : metric === 'clear_opening'
+                            ? Number.MAX_SAFE_INTEGER
+                            : metric === 'relative_humidity'
+                              ? 1
+                              : 100,
               },
             },
           ];
@@ -125,6 +153,72 @@ export function Requirements({ draft, change, workspace }: { workspace: Workspac
             ))}
           </select>
         </label>
+        {profile.length > 0 && (
+          <div className="loan-limits" aria-label="Current display limits">
+            {profile.map((c) => {
+              const lo = round(display(c.metric, c.bounds.min));
+              const hi = round(display(c.metric, c.bounds.max));
+              return (
+                <div key={c.clauseId}>
+                  <span>{names[c.metric]}</span>
+                  <strong>
+                    {lo === hi ? hi : lo === 0 ? '≤ ' + hi : lo + '–' + hi} {units[c.metric]}
+                  </strong>
+                  {c.state !== 'verified' && <span>Pending verification</span>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {selected && (
+          <details className="loan-guide">
+            <summary>British Library · display requirements</summary>
+            <p>
+              General limits before any object-specific changes are 18–21 °C and 45–55% RH. In any 24 hours,
+              allow at most 2 °C and 5 percentage points of change. Limit visible light at the object to 50
+              lux and UV to 0 µW/lm.
+            </p>
+            <p>
+              Confirm the signed terms. Parchment may require tighter limits. UV needs case evidence. Changes
+              use rolling windows of sampled readings. No cumulative light budget is assumed.
+            </p>
+            <button
+              disabled={!access.edit || !available.length}
+              onClick={() =>
+                change((d) => {
+                  d.clauses.push(...libraryProposals(selected, d.clauses, () => uid('clause')));
+                })
+              }
+            >
+              {available.length ? 'Propose ' + available.length + ' display limits' : 'Display limits added'}
+            </button>
+            <p>Existing terms stay in place. Verify each proposal separately.</p>
+            <strong>Manual review outside the simulation</strong>
+            <ul>
+              <li>
+                Confirm venue security approval, gallery and store stability, and approved display materials.
+              </li>
+              <li>
+                Provide gallery and case logs for the equivalent dates last year. If unavailable, start at
+                least eight weeks before installation. Send raw readings and graphs every two weeks on loan.
+              </li>
+              <li>
+                Submit gallery plans, case drawings and elevations for approval at least 12 weeks ahead.
+              </li>
+              <li>
+                Check environmental seals, wireless loggers, fresh Prosorb conditioned at 50% RH and Oddy
+                testing for any textile lining.
+              </li>
+              <li>
+                Allow acclimatisation before unpacking. Exclude food, drinks, smoking and vaping from
+                exhibition spaces.
+              </li>
+            </ul>
+            <a href={libraryUrl} target="_blank" rel="noreferrer">
+              British Library loan conditions · §§6.4–6.6
+            </a>
+          </details>
+        )}
         {!selected && <p>Add an object in the inventory first.</p>}
         {draft.clauses.map((a, i) => {
           if (a.objectId !== object) return null;
@@ -143,6 +237,11 @@ export function Requirements({ draft, change, workspace }: { workspace: Workspac
                 {a.source.sourceDocumentId} · {a.source.sourceRevision}{' '}
                 {a.source.page ? '· p. ' + a.source.page : ''} · {a.source.locator}
               </small>
+              {m === 'uv_per_lumen' && <small>Evidence only · visible light cannot establish UV.</small>}
+              {m === 'rh_change_24h' && (
+                <small>Peak-to-trough change in percentage points over any 24 hours.</small>
+              )}
+              {m === 'temperature_change_24h' && <small>Peak-to-trough change over any 24 hours.</small>}
               {changedSources.includes(a.clauseId) && (
                 <ErrorLine message="Source has changed. Refresh its version and verify again." />
               )}
@@ -356,12 +455,21 @@ export function Requirements({ draft, change, workspace }: { workspace: Workspac
                     unit={units[a.metric]}
                     value={
                       (a.uncertainty ?? 0) *
-                      (a.metric === 'relative_humidity' || a.metric === 'clear_opening' ? 100 : 1)
+                      (a.metric === 'relative_humidity' ||
+                      a.metric === 'rh_change_24h' ||
+                      a.metric === 'clear_opening'
+                        ? 100
+                        : 1)
                     }
                     set={(v) =>
                       edit((k) => {
                         k.uncertainty =
-                          v / (a.metric === 'relative_humidity' || a.metric === 'clear_opening' ? 100 : 1);
+                          v /
+                          (a.metric === 'relative_humidity' ||
+                          a.metric === 'rh_change_24h' ||
+                          a.metric === 'clear_opening'
+                            ? 100
+                            : 1);
                       })
                     }
                   />

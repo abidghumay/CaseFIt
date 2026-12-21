@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import type { Adjustment } from '@casefit/optimizer';
 import { ArrowRight, Check, Play, Send, Download, History } from 'lucide-react';
-import { reviewText, decisions, type Draft, type Result, type Workspace, type Review } from '@casefit/studio';
+import {
+  librarySource,
+  reviewText,
+  decisions,
+  type Draft,
+  type Result,
+  type Workspace,
+  type Review,
+} from '@casefit/studio';
 import { hosted, previous } from './client.js';
 import { canonicalStringify } from '@casefit/contracts';
 import { Status, names, round, download } from './fields.js';
@@ -39,6 +47,12 @@ export function Checks({
             ? (hosted ? 'Forge assessment' : 'Local assessment') + ' · Revision ' + draft.plan.revision
             : 'Draft preview · Save and run checks before review.'}
         </p>
+        {draft.clauses.some((c) => c.source.sourceDocumentId === librarySource && c.state === 'verified') && (
+          <p>
+            UV uses case evidence only. Check security, monitoring and display approvals separately in
+            Requirements.
+          </p>
+        )}
         {v?.findings.map((f, i) => (
           <article key={i}>
             <div className="split">

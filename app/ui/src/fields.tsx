@@ -10,6 +10,9 @@ export const names: Record<ClauseMetric, string> = {
   clear_opening: 'Clear opening',
   illuminance_lux: 'Illuminance',
   lux_hours: 'Exposure',
+  temperature_change_24h: 'Temperature swing · 24 h',
+  rh_change_24h: 'Humidity swing · 24 h',
+  uv_per_lumen: 'Ultraviolet light',
 };
 export const units: Record<ClauseMetric, string> = {
   relative_humidity: '%',
@@ -17,17 +20,20 @@ export const units: Record<ClauseMetric, string> = {
   clear_opening: 'cm',
   illuminance_lux: 'lx',
   lux_hours: 'lx·h',
+  temperature_change_24h: '°C',
+  rh_change_24h: 'pp',
+  uv_per_lumen: 'µW/lm',
 };
 export const display = (metric: ClauseMetric, x: number) =>
   metric === 'temperature'
     ? x - 273.15
-    : metric === 'relative_humidity' || metric === 'clear_opening'
+    : metric === 'relative_humidity' || metric === 'rh_change_24h' || metric === 'clear_opening'
       ? x * 100
       : x;
 export const internal = (metric: ClauseMetric, x: number) =>
   metric === 'temperature'
     ? x + 273.15
-    : metric === 'relative_humidity' || metric === 'clear_opening'
+    : metric === 'relative_humidity' || metric === 'rh_change_24h' || metric === 'clear_opening'
       ? x / 100
       : x;
 export const round = (x: number, d = 2) => Number(x.toFixed(d));

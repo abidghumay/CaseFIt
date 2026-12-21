@@ -6,6 +6,9 @@ export const canonicalUnits: Readonly<Record<ClauseMetric, string>> = Object.fre
   clear_opening: 'm',
   illuminance_lux: 'lux',
   lux_hours: 'lux-hours',
+  temperature_change_24h: 'K',
+  rh_change_24h: 'fraction',
+  uv_per_lumen: 'µW/lm',
 });
 
 /**

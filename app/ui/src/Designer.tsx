@@ -21,6 +21,7 @@ import {
 import { humidityRatioFromTRH, relativeHumidityFromTW } from '@casefit/physics';
 import { starter, localAccess } from '@casefit/studio';
 import { Num, Text, Dates, uid, round, Status, type Props } from './fields.js';
+import { DrawingImport } from './DrawingImport.js';
 import { PlanView, bounds, area } from './PlanView.js';
 import type { ValidationReport } from '@casefit/contracts';
 import { museumIndex } from './museum/exhibition.js';
@@ -43,10 +44,11 @@ function ObjectIcon({ index }: { index: number | undefined }) {
 const Gallery = lazy(() => import('./Gallery.js'));
 type DProps = Props & {
   initialCase?: string;
+  canEdit: boolean;
   report?: ValidationReport;
   go: (s: 'Checks' | 'Requirements' | 'Environment') => void;
 };
-export function Designer({ draft, change, report, go, initialCase }: DProps) {
+export function Designer({ draft, change, report, go, initialCase, canEdit }: DProps) {
   const { layout } = draft.plan;
   const { zones, cases, objects, environment: env } = layout;
   const [id, select] = useState(
@@ -57,6 +59,8 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
       cases[0]?.caseId ||
       zones[0]!.zoneId,
   );
+  const [drawingVersion, redraw] = useState(0);
+  const [importing, openImport] = useState(false);
   const [flat, setFlat] = useState(false);
   // Decorative illumination is local to this tab. It never goes into a draft,
   // revision, assessment, or undo step, even when an exhibition is exported.
@@ -90,7 +94,7 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
     oi = objects.findIndex((o) => o.objectId === id);
   const zi = Math.max(
     0,
-    zones.findIndex((r) => r.zoneId === id),
+    zones.findIndex((r) => r.zoneId === (cases[ci]?.zoneId ?? id)),
   );
   const c = cases[ci],
     o = objects[oi],
@@ -170,7 +174,16 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
         d.clauses = d.clauses.filter((v) => v.objectId !== id);
         e.objectLight = e.objectLight?.filter((v) => v.objectId !== id);
         for (const a of d.evidence) a.applicableObjectIds = a.applicableObjectIds?.filter((v) => v !== id);
-      } else l.zones.splice(zi, 1);
+      } else {
+        const zone = l.zones[zi]!.zoneId;
+        l.zones.splice(zi, 1);
+        e.rooms = e.rooms.filter((x) => x.zoneId !== zone);
+        e.openings = e.openings.filter((x) => x.zoneId !== zone && x.toZoneId !== zone);
+        e.vents = e.vents.filter((x) => x.zoneId !== zone);
+        e.equipment = e.equipment.filter((x) => x.zoneId !== zone);
+        e.lights = e.lights.filter((x) => x.zoneId !== zone);
+        e.sources = e.sources.filter((x) => x.zoneId !== zone);
+      }
     });
     pick(zones.find((z) => z.zoneId !== id)?.zoneId ?? zones[0]!.zoneId);
   };
@@ -201,8 +214,25 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
   );
   return (
     <div className="editor">
+      {importing && (
+        <DrawingImport
+          {...{ draft, change }}
+          close={() => openImport(false)}
+          done={(room) => {
+            openImport(false);
+            pick(room);
+            setFlat(true);
+            redraw((n) => n + 1);
+          }}
+        />
+      )}
       <div className="drawing">
         <div className="stage">
+          {canEdit && !flat && (
+            <button className="import-launch" onClick={() => openImport(true)}>
+              <Map /> Import floor plan
+            </button>
+          )}
           <div className="modes tools">
             <button className={flat ? 'on' : ''} onClick={() => setFlat(true)}>
               <Map />
@@ -216,10 +246,14 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
           <button className="roompick" onClick={() => pick(r.zoneId)}>
             <Scan />
             {r.label}
-            <span>{zones.reduce((a, r) => a + area(r.polygonM), 0).toFixed(1)} m²</span>
+            <span>{area(r.polygonM)} m²</span>
           </button>
           {flat ? (
-            <PlanView {...{ draft, change, selected: id, select: pick }} />
+            <PlanView
+              key={drawingVersion}
+              {...{ draft, change, selected: id, select: pick }}
+              startImport={canEdit ? () => openImport(true) : undefined}
+            />
           ) : (
             <Suspense fallback={<p className="loading">Building gallery…</p>}>
               <Gallery
@@ -245,7 +279,9 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
             <Status status={report?.overallStatus}>{!report ? 'Preview pending' : undefined}</Status>
             <div>
               <strong>
-                {report?.findings.find((f) => f.status === 'conflicts_with_checked_conditions')?.reasons[0] ??
+                {report?.findings
+                  .find((f) => f.status === 'conflicts_with_checked_conditions')
+                  ?.reasons[0]?.replaceAll('_', ' ') ??
                   report?.unknowns[0] ??
                   (report ? 'All checked conditions are met' : 'Check assignments and evidence')}
               </strong>
@@ -668,6 +704,7 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
                 </>
               ) : (
                 <>
+                  <small>{env.assumptions.find((note) => note.startsWith('Floor plan import · '))}</small>
                   <Num
                     label="Ceiling"
                     unit="m"
@@ -729,7 +766,16 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
                 </>
               )}
               {(c || o || zones.length > 1) && (
-                <button className="danger" onClick={remove}>
+                <button
+                  className="danger"
+                  onClick={remove}
+                  disabled={!c && !o && cases.some((item) => item.zoneId === r.zoneId)}
+                  title={
+                    !c && !o && cases.some((item) => item.zoneId === r.zoneId)
+                      ? 'Move cases to another room first'
+                      : undefined
+                  }
+                >
                   <Trash2 />
                   Remove {c ? 'case' : o ? 'object' : 'room'}
                 </button>

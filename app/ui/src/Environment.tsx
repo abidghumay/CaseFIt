@@ -16,10 +16,21 @@ import { Twin } from './Twin.js';
 function Chart({ draft, index }: { draft: Props['draft']; index: number }) {
   const [metric, set] = useState<'rh' | 'temp' | 'lux'>('rh');
   const preview = usePreview({ kind: 'chart', layout: draft.plan.layout, scenario: draft.scenarios[index]! });
-  const [ci, choose] = useState(0);
+  const { layout } = draft.plan;
+  const [caseIndex, choose] = useState(0);
+  const ci = Math.min(caseIndex, Math.max(0, layout.cases.length - 1));
+  const selectedCase = layout.cases[ci];
   const [sample, time] = useState(48);
   const data = preview?.value;
   const cells = data?.cells ?? [];
+  const completed = data?.status === 'completed' && !data.indeterminate;
+  function roomRange(id: string, metric: 'temp' | 'rh') {
+    const readings = cells.filter((c) => c.zoneId === id).map((c) => c[metric][sample]!);
+    if (!readings.length || !readings.every(Number.isFinite)) return 'Unavailable';
+    const min = round(Math.min(...readings)),
+      max = round(Math.max(...readings));
+    return (min === max ? String(min) : min + '–' + max) + (metric === 'temp' ? ' °C' : '% RH');
+  }
   const roomMetric = metric === 'temp' ? 'temp' : 'rh';
   const roomValues = cells.map((c) => c[roomMetric][sample] ?? NaN);
   const low = Math.min(...roomValues),
@@ -57,6 +68,58 @@ function Chart({ draft, index }: { draft: Props['draft']; index: number }) {
           <option value="lux">Case-top light</option>
         </select>
       </div>
+      {completed && layout.zones.length > 1 && (
+        <section aria-label="Room comparison">
+          <div className="split">
+            <strong>Room air</strong>
+            <span>{round(sample / 4)} h · simulated</span>
+          </div>
+          <div className="loan-limits room-readings">
+            {layout.zones.map((z) => (
+              <div key={z.zoneId}>
+                <span>{z.label}</span>
+                <strong>
+                  {roomRange(z.zoneId, 'temp')} · {roomRange(z.zoneId, 'rh')}
+                </strong>
+              </div>
+            ))}
+          </div>
+          <input
+            type="range"
+            aria-label="Compare rooms at hour"
+            aria-valuetext={round(sample / 4) + ' hours'}
+            min={0}
+            max={96}
+            value={sample}
+            onChange={(e) => time(e.target.valueAsNumber)}
+          />
+        </section>
+      )}
+      {completed &&
+        metric === 'lux' &&
+        selectedCase &&
+        layout.objects
+          .filter((o) => o.assignedCaseId === selectedCase.caseId)
+          .map((o) => {
+            const fraction = layout.environment.objectLight?.find(
+              (d) => d.objectId === o.objectId,
+            )?.transmission;
+            const limits = draft.clauses.filter(
+              (c) => c.state === 'verified' && c.objectId === o.objectId && c.metric === 'illuminance_lux',
+            );
+            return (
+              <div key={o.objectId} className="object-reading">
+                <span>{o.label} · projected peak over 24 h</span>
+                <strong>
+                  {fraction !== undefined && Number.isFinite(max)
+                    ? round(max * fraction) + ' lux'
+                    : 'Light at object unavailable'}
+                </strong>
+                {fraction !== undefined && <span>{round(fraction * 100)}% transmission</span>}
+                {limits.length === 1 && <span>Verified ceiling · {round(limits[0]!.bounds.max)} lux</span>}
+              </div>
+            );
+          })}
       {values.length > 1 ? (
         <div className="chart">
           <h2>
@@ -148,14 +211,16 @@ function Chart({ draft, index }: { draft: Props['draft']; index: number }) {
                   {unit}
                 </small>
               </div>
-              <input
-                type="range"
-                aria-label="Preview time"
-                min={0}
-                max={96}
-                value={sample}
-                onChange={(e) => time(e.target.valueAsNumber)}
-              />
+              {layout.zones.length === 1 && (
+                <input
+                  type="range"
+                  aria-label="Preview time"
+                  min={0}
+                  max={96}
+                  value={sample}
+                  onChange={(e) => time(e.target.valueAsNumber)}
+                />
+              )}
             </>
           )}
           <details>
@@ -254,8 +319,10 @@ function Advanced({
   );
 }
 export function EnvironmentView({ draft, change }: Props) {
-  const [index, choose] = useState(0),
-    [room, selectRoom] = useState(0);
+  const [scenarioIndex, choose] = useState(0),
+    [roomIndex, selectRoom] = useState(0);
+  const room = Math.min(roomIndex, draft.plan.layout.zones.length - 1);
+  const index = Math.min(scenarioIndex, draft.scenarios.length - 1);
   const [kind, setKind] = useState<Kind>('equipment');
   const [error, fail] = useState('');
   const { layout } = draft.plan,

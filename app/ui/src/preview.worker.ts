@@ -74,6 +74,7 @@ function chart({ layout, scenario, hours = 24 }: ChartJob) {
     indeterminate: r.validityFlags.indeterminate,
     reasons: r.validityFlags.reasons,
     cells: model.cells.map((c) => ({
+      zoneId: c.zoneId,
       points: c.polygon.map(([x, y]) => x + ',' + -y).join(' '),
       rh: Array.from(r.cells[c.id]?.rhFraction ?? [], (x) => 100 * x),
       temp: Array.from(r.cells[c.id]?.tempK ?? [], (x) => x - 273.15),
