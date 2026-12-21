@@ -20,7 +20,7 @@ import {
   ChevronDown,
   History,
 } from 'lucide-react';
-import { starter, parseDraft, type Workspace, type Draft, type Review } from '@casefit/studio';
+import { starter, parchmentStarter, parseDraft, type Workspace, type Draft, type Review } from '@casefit/studio';
 import { hosted, request, previous, viewIssue, checkProgress } from './client.js';
 import { applyAdjustment } from '@casefit/optimizer';
 import { Designer } from './Designer.js';
@@ -42,7 +42,7 @@ const tabs = {
   Review: ClipboardCheck,
 };
 type Tab = keyof typeof tabs;
-export { starter };
+export { starter, parchmentStarter };
 
 export function Studio({
   initial,
@@ -474,7 +474,9 @@ export function Studio({
             <button
               onClick={() => {
                 if (discard()) {
-                  const d = starter(access);
+                  const d = draft.plan.layout.objects.some(o => o.objectId === 'obj-parchment')
+                    ? parchmentStarter(access)
+                    : starter(access);
                   d.plan.revision = rev;
                   replace(d);
                   go('Designer');

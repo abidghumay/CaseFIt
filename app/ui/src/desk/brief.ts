@@ -203,6 +203,17 @@ export function nextStep(
       to: 'Checks',
     };
   if (v.overallStatus === conflict) {
+    if (object && from && finding?.metric === 'relative_humidity') {
+      const row = compare(draft, object.objectId, from.caseId);
+      if (row.humidityStatus === conflict && row.humidity && row.humidityLimit)
+        return {
+          heading: 'Humidity conflict',
+          title: from.label + ' exceeds the loan limits',
+          text: object.label + ' requires ' + row.humidityLimit + ' relative humidity. The case record shows ' + row.humidity + '.',
+          action: 'Inspect conflict',
+          to: 'Checks',
+        };
+    }
     const test =
       object && from && finding?.metric === 'clear_opening'
         ? compare(draft, object.objectId, from.caseId)

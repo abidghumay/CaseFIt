@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import {
   Box,
   Boxes,
+  ScrollText,
   Package,
   Plus,
   Map,
@@ -347,7 +348,9 @@ export function Designer({ draft, change, report, go, initialCase }: DProps) {
                   </h4>
                   {content.map((a) => (
                     <button className="item object" key={a.objectId} onClick={() => pick(a.objectId)}>
-                      {a.objectId === 'obj-mounted-1' ? (
+                      {draft.synthetic && a.objectId === 'obj-parchment' ? (
+                        <ScrollText />
+                      ) : a.objectId === 'obj-mounted-1' ? (
                         <span className="swatch" />
                       ) : (
                         <ObjectIcon index={draft.synthetic ? museumIndex(a.objectId) : undefined} />

@@ -18,6 +18,7 @@ import {
 } from '@casefit/contracts';
 import {
   EnvironmentSchema,
+  humidityRatioFromTRH,
   ScenarioSchema,
   compile,
   ENGINE_VERSION,
@@ -131,6 +132,45 @@ export function starter(access: Access, synthetic = true): Draft {
       }),
     ],
   };
+}
+
+export function parchmentStarter(access: Access): Draft {
+  const draft = starter(access);
+  const { layout } = draft.plan;
+  layout.venueName = 'The Royal Manuscript';
+  const manuscript = layout.objects[0]!;
+  manuscript.objectId = 'obj-parchment';
+  manuscript.collectionsRecordId = 'MS-0042';
+  manuscript.label = 'Illuminated parchment';
+  manuscript.mountedDimensionsM = { widthM: 0.7, heightM: 0.4, depthM: 0.08 };
+  manuscript.requiredClearOpeningM = { widthM: 0.7, heightM: 0.4 };
+  manuscript.weightKg = 4;
+  for (const clause of draft.clauses) {
+    clause.objectId = manuscript.objectId;
+    clause.source.sourceDocumentId = 'LOAN-MS-0042';
+    if (clause.metric === 'clear_opening') clause.bounds.min = 0.7;
+  }
+  // Same initial meter reading, different leakage and moisture buffering.
+  const T = 293.15;
+  layout.zones[0]!.baselineHumidityRatio = humidityRatioFromTRH(T, 0.68);
+  const scenario = draft.scenarios[0]!;
+  scenario.scenarioId = 'Humid gallery';
+  scenario.initialCases = layout.cases.map(({ caseId }) => ({
+    caseId, tempK: T, humidityRatio: humidityRatioFromTRH(T, 0.52),
+  }));
+  for (const item of layout.cases) {
+    if (item.caseId === 'case-b') Object.assign(item, { leakageAch: 0.035, sorbentBufferFactor: 9 });
+    if (item.caseId === 'case-c') Object.assign(item, { leakageAch: 0.01, sorbentBufferFactor: 399 });
+  }
+  layout.environment.assumptions = [
+    'Synthetic exercise with constant room conditions and idealized moisture buffering.',
+    'Initial case readings are scenario inputs. No live sensor or calibrated forecast.',
+  ];
+  // Fictional case evidence, independent of the simulated baseline.
+  const record = draft.evidence.find(e => e.caseId === 'case-b' && e.metric === 'relative_humidity')!;
+  record.range = { min: 0.5, max: 0.68 };
+  record.revisionId = 'rh-ms-b-r1';
+  return draft;
 }
 
 export class InputError extends Error {}
@@ -269,7 +309,9 @@ export function saveRevision(
   const { plan, clauses, evidence } = draft;
   plan.revision = expected + 1;
   if (expected) plan.parentRevision = expected;
-  const example = starter(user);
+  const example = plan.layout.objects.some(o => o.objectId === 'obj-parchment')
+    ? parchmentStarter(user)
+    : starter(user);
   const matches = (a: unknown, b: unknown) => canonicalStringify(a) === canonicalStringify(b);
   // A new case specification invalidates envelope and opening evidence. Position
   // changes inside one room are assessed by physics without changing the rated case.

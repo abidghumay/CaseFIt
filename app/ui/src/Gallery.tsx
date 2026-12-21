@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import type { Plan } from '@casefit/studio';
 import { RotateCcw, RotateCw, Minus, Plus, Scan, Focus } from 'lucide-react';
+import { manuscriptMap } from './manuscript.js';
 import { artifact } from './museum/artifacts.js';
 import { museumIndex } from './museum/exhibition.js';
 
@@ -287,6 +288,14 @@ export function buildGallery(
         oh * 0.84,
         0.013,
       );
+      if (synthetic && o.objectId === 'obj-parchment') {
+        const page = new T.Mesh(
+          new T.PlaneGeometry(ow * 0.96, oh * 0.94),
+          new T.MeshBasicMaterial({ map: manuscriptMap() }),
+        );
+        page.position.set(x, y, od / 2 + 0.025);
+        mountParent.add(page);
+      }
       if (o.objectId === 'obj-mounted-1')
         for (let j = -2; j <= 2; j++) {
           const ornament = box(

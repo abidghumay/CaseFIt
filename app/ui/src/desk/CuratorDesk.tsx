@@ -17,6 +17,9 @@ import {
   BookOpen,
   LoaderCircle,
 } from 'lucide-react';
+import { HumidityTimeline } from './HumidityTimeline.js';
+import { manuscriptCanvas } from '../manuscript.js';
+import { hosted } from '../client.js';
 import type { Draft, Result, Workspace } from '@casefit/studio';
 import {
   compare,
@@ -160,6 +163,8 @@ export default function CuratorDesk({
   const { dates, days } = schedule(draft);
   const { finding, object, from, target } = recommendation(draft, result);
   const { objects, cases } = layout;
+  const [timeline, setTimeline] = useState(false);
+  const leaf = useRef<HTMLDialogElement>(null);
   const [inspected, inspect] = useState<string>();
   const [comparing, setComparing] = useState(false);
   const active = cases.find((c) => c.caseId === inspected);
@@ -184,8 +189,11 @@ export default function CuratorDesk({
   const canCompare = object && cases.length > 0 && !changedSources.length && days > 0;
   const next = nextStep(draft, workspace, dirty, result, error);
   const alert = !!(changedSources.length || error || result?.validation.overallStatus === conflict);
+  const humidityMove = proposed && finding?.metric === 'relative_humidity' && choice?.humidity;
   const previewTitle = !canTrial
     ? other?.label
+    : humidityMove
+      ? other!.label + ' meets the humidity limit'
     : proposed && choice?.delta !== undefined && choice.delta > 0
       ? other!.label + ' has ' + choice.delta + ' cm to spare'
       : proposed
@@ -194,7 +202,7 @@ export default function CuratorDesk({
           ? 'Check ' + other!.label
           : other?.label;
   const previewText = proposed
-    ? (choice?.width !== undefined ? 'The opening is ' + choice.width + ' cm wide. ' : '') +
+    ? (humidityMove ? 'Recorded range: ' + choice.humidity + ' RH. ' : choice?.width !== undefined ? 'The opening is ' + choice.width + ' cm wide. ' : '') +
       (canApply ? 'Apply the move to your draft, then run full checks.' : 'The saved plan remains unchanged.')
     : !canTrial
       ? (occupants.length
@@ -205,7 +213,7 @@ export default function CuratorDesk({
         : (choice?.reason ?? 'This is a visual trial. Check all requirements and conditions in the studio.');
   const focus = active ?? from ?? cases.find((c) => c.caseId === finding?.caseId);
   const sample =
-    draft.synthetic && objects.length === 1 && object?.objectId === 'obj-mounted-1' && cases.length === 3;
+    draft.synthetic && objects.length === 1 && (object?.objectId === 'obj-mounted-1' || object?.objectId === 'obj-parchment') && cases.length === 3;
   const showCase = (id: string) => {
     inspect(id === from?.caseId ? undefined : id);
     setComparing(false);
@@ -235,6 +243,13 @@ export default function CuratorDesk({
           CaseFit<span>Curator’s Desk</span>
         </div>
         <nav>
+          {!hosted && (
+            <button className="cd-explore" onClick={() => {
+              window.open(['#forecast', '#parchment'].includes(location.hash) ? './' : './#forecast', '_blank', 'noopener');
+            }}>
+              {['#forecast', '#parchment'].includes(location.hash) ? 'East Gallery' : 'Royal Manuscript'}
+            </button>
+          )}
           <button className="cd-explore" onClick={explore}>
             <BookOpen />
             Explore Collections
@@ -263,6 +278,26 @@ export default function CuratorDesk({
               </>
             )}
           </div>
+          {draft.synthetic && object?.objectId === 'obj-parchment' && (
+            <>
+              <button className="cd-leaf-link" onClick={() => {
+                const dialog = leaf.current!;
+                if (!dialog.querySelector('canvas')) dialog.append(manuscriptCanvas());
+                dialog.showModal();
+              }}>
+                <Eye size={16} /> Inspect parchment
+              </button>
+              <button className="cd-leaf-link" onClick={() => setTimeline(true)}>
+                <ScanLine size={16} /> Simulate 72 hours
+              </button>
+              {timeline && <HumidityTimeline draft={draft} close={() => setTimeline(false)} />}
+              <dialog className="cd-leaf" ref={leaf} aria-label="Illuminated parchment">
+                <button onClick={() => leaf.current?.close()} aria-label="Close parchment"><X /></button>
+                <strong>{object.label}</strong>
+                <p>{object.collectionsRecordId} · {from?.label} · Synthetic exhibition</p>
+              </dialog>
+            </>
+          )}
           {(!access.edit || (dirty && plan.revision > 0)) && (
             <p className="cd-note">{!access.edit ? 'Read only' : 'Unsaved changes'}</p>
           )}

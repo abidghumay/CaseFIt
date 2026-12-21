@@ -131,6 +131,12 @@ export function App() {
                 >
                   New exhibition <ArrowRight />
                 </button>
+                <button onClick={() => {
+                  setEntry('desk');
+                  start(editor.parchmentStarter(workspace.access));
+                }}>
+                  The Royal Manuscript · Synthetic demo
+                </button>
                 <button onClick={() => start(editor.starter(workspace.access))}>
                   Load synthetic gallery
                 </button>

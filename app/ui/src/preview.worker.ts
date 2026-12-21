@@ -55,21 +55,23 @@ function assessment(data: AssessmentJob) {
 
 type ChartJob = {
   kind: 'chart';
+  hours?: 24 | 72;
   layout: import('@casefit/physics').PhysicalLayout;
   scenario: import('@casefit/physics').Scenario;
 };
-function chart({ layout, scenario }: ChartJob) {
+function chart({ layout, scenario, hours = 24 }: ChartJob) {
   const model = compile(layout);
   const r = simulate(
     model,
     { ...scenario, timestepSeconds: 900, modelVersion: model.modelVersion },
-    { mode: 'interactive_preview', steps: 97 },
+    { mode: 'interactive_preview', steps: hours * 4 + 1 },
   );
   return {
     version: r.modelVersion,
     hash: r.inputHash,
     status: r.status,
     assumptions: r.assumptions,
+    indeterminate: r.validityFlags.indeterminate,
     reasons: r.validityFlags.reasons,
     cells: model.cells.map((c) => ({
       points: c.polygon.map(([x, y]) => x + ',' + -y).join(' '),

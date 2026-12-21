@@ -2,6 +2,7 @@ import {
   localAccess,
   currentBoard,
   starter,
+  parchmentStarter,
   saveRevision,
   prepareReview,
   type Board,
@@ -15,7 +16,9 @@ import CheckWorker from './checks.worker.ts?worker';
 
 export const hosted = import.meta.env.MODE === 'forge';
 const now = () => new Date().toISOString();
-const storage = 'casefit.studio.v1';
+const forecast = !hosted && globalThis.location?.hash === '#forecast';
+const manuscript = forecast || (!hosted && globalThis.location?.hash === '#parchment');
+const storage = forecast ? 'casefit.forecast.v1' : manuscript ? 'casefit.parchment.v1' : 'casefit.studio.v1';
 const snapshot = (rev: number) => storage + ':' + rev;
 let worker: { id: string; stop(): void } | undefined;
 const workerLock = (id: string) => storage + ':worker:' + id;
@@ -91,7 +94,7 @@ export async function request(
   const local = async () => {
     let b = read();
     if (!b) {
-      b = saveRevision(undefined, starter(localAccess), 0, localAccess, now());
+      b = saveRevision(undefined, manuscript ? parchmentStarter(localAccess) : starter(localAccess), 0, localAccess, now());
       write(b, true);
     }
     if (action !== 'open' && expected !== b.draft.plan.revision)

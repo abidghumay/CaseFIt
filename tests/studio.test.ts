@@ -1,9 +1,11 @@
+import { compile, simulate } from '@casefit/physics';
 import { expect, it } from 'vitest';
 import {
   assess,
   currentBoard,
   localAccess,
   starter,
+  parchmentStarter,
   saveRevision,
   prepareReview,
   type Board,
@@ -156,4 +158,36 @@ it('requires measured weather coverage for a measured run', () => {
   const d = valid();
   d.scenarios[0]!.provenance = 'measured_logger';
   expect(() => saveRevision(undefined, d, 0, localAccess, 'now')).toThrow(/coverage/);
+});
+
+it('isolates the manuscript humidity conflict and rechecks Case C', () => {
+  const editor = { ...localAccess, verify: false };
+  const draft = parchmentStarter(editor);
+  const saved = saveRevision(undefined, draft, 0, editor, 'now').draft;
+  const report = assess(saved);
+  expect(report.validation.findings.map(f => [f.metric, f.status])).toEqual(expect.arrayContaining([
+    ['relative_humidity', 'conflicts_with_checked_conditions'],
+    ['clear_opening', 'meets_checked_conditions'],
+  ]));
+  const obj = saved.plan.layout.objects[0]!;
+  expect(report.optimization.candidates[0]?.assignments[obj.objectId]).toBe('case-c');
+  obj.assignedCaseId = 'case-c';
+  expect(assess(saved).validation.overallStatus).toBe('meets_checked_conditions');
+  saved.clauses.find(c => c.metric === 'relative_humidity')!.bounds.max = 0.51;
+  expect(assess(saved).validation.overallStatus).toBe('conflicts_with_checked_conditions');
+  draft.evidence.find(e => e.caseId === 'case-b' && e.range)!.range!.max = 0.52;
+  expect(() => saveRevision(undefined, draft, 0, editor, 'now')).toThrow(/verifiers/);
+});
+
+it('models a delayed excursion in B and stable conditions in C from equal starting RH', () => {
+  const d = parchmentStarter(localAccess);
+  const r = simulate(compile(d.plan.layout), d.scenarios[0]!, {mode: 'interactive_preview', steps: 289});
+  expect(r.status).toBe('completed');
+  const b = r.cases['case-b']!.rhFraction;
+  const c = r.cases['case-c']!.rhFraction;
+  expect(b[0]).toBeCloseTo(0.52);
+  expect(c[0]).toBeCloseTo(0.52);
+  expect(b.findIndex(v => v > 0.55)).toBeGreaterThan(192);
+  expect(b[288]).toBeGreaterThan(0.55);
+  expect(Math.max(...c)).toBeLessThan(0.53);
 });
